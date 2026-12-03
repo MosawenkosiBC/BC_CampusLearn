@@ -139,6 +139,51 @@ public class TutorDocumentsTests
         Assert.Empty(context.TutorPersonalInformation);
     }
 
+    [Theory]
+    [InlineData("12345678", true)]
+    [InlineData("1234567890", true)]
+    [InlineData("1234567", false)]
+    [InlineData("12345678901", false)]
+    [InlineData("1234 5678", false)]
+    [InlineData("1234567A", false)]
+    public void AccountNumberRequiresEightToTenDigitsWithoutSpaces(
+        string accountNumber,
+        bool expectedValid)
+    {
+        DocumentsModel.PersonalInformationInput input = CompleteInput();
+        input.AccountNumber = accountNumber;
+        ValidationContext validationContext = new(input);
+        List<ValidationResult> results = [];
+
+        bool isValid = Validator.TryValidateObject(input, validationContext, results, true);
+
+        Assert.Equal(expectedValid, isValid);
+        if (!expectedValid)
+        {
+            Assert.Contains(results, result =>
+                result.MemberNames.Contains(nameof(input.AccountNumber)) &&
+                result.ErrorMessage ==
+                    "Account number must contain 8 to 10 digits with no spaces.");
+        }
+    }
+
+    [Theory]
+    [InlineData("1", true)]
+    [InlineData("001234", true)]
+    [InlineData("", false)]
+    [InlineData("1234567", false)]
+    [InlineData("12 34", false)]
+    [InlineData(" 1234", false)]
+    [InlineData("1234 ", false)]
+    [InlineData("123A", false)]
+    public void BranchCodeRequiresOneToSixDigitsWithoutSpaces(string branchCode, bool expectedValid)
+    {
+        DocumentsModel.PersonalInformationInput input = new() { BranchCode = branchCode };
+        ValidationContext validationContext = new(input) { MemberName = nameof(input.BranchCode) };
+
+        Assert.Equal(expectedValid, Validator.TryValidateProperty(branchCode, validationContext, null));
+    }
+
     private static DocumentsModel.PersonalInformationInput CompleteInput() => new()
     {
         Surname = "Nkosi",

@@ -426,10 +426,18 @@ public class DocumentsModel : PageModel
         [Required, StringLength(150), Display(Name = "Bank name")]
         public string? BankName { get; set; }
 
-        [Required, StringLength(20), Display(Name = "Branch code")]
+        [Required]
+        [RegularExpression(
+            @"^[0-9]{1,6}$",
+            ErrorMessage = "Branch code must contain 1 to 6 digits with no spaces.")]
+        [Display(Name = "Branch code")]
         public string? BranchCode { get; set; }
 
-        [Required, StringLength(50), Display(Name = "Account number")]
+        [Required]
+        [RegularExpression(
+            @"^\d{8,10}$",
+            ErrorMessage = "Account number must contain 8 to 10 digits with no spaces.")]
+        [Display(Name = "Account number")]
         public string? AccountNumber { get; set; }
 
         [Required, StringLength(200), Display(Name = "Account holder name")]
