@@ -31,6 +31,9 @@ public class StatisticsOverviewModel : PageModel
     }
 
     [BindProperty(SupportsGet = true)]
+    public bool Embed { get; set; }
+
+    [BindProperty(SupportsGet = true)]
     public string Range { get; set; } = "monthly";
 
     [BindProperty(SupportsGet = true)]

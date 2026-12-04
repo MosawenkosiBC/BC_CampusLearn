@@ -167,3 +167,18 @@
             }
         });
 })();
+
+(() => {
+    "use strict";
+    const reviewFilter = document.querySelector("[data-pending-review-filter]");
+    reviewFilter?.addEventListener("change", () => {
+        const form = reviewFilter.form;
+        if (!form) return;
+        // Pending reviews apply to completed sessions, regardless of the old status.
+        if (reviewFilter.value) {
+            const statusFilter = form.querySelector('[name="StatusFilter"]');
+            if (statusFilter) statusFilter.value = "";
+        }
+        form.requestSubmit();
+    });
+})();

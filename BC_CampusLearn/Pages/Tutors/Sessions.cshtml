@@ -98,6 +98,15 @@
                 </div>
 
                 <div class="filter-group">
+                    <label asp-for="ReviewFilter">Pending Review</label>
+                    <select asp-for="ReviewFilter" data-pending-review-filter>
+                        <option value="">All sessions</option>
+                        <option value="student">Pending student review</option>
+                        <option value="tutor">Pending tutor review</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
                     <label asp-for="DateFilter">Filter by date</label>
                     <div class="filter-search bookings-date-filter">
                         <input asp-for="DateFilter" type="date" />

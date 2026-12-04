@@ -1,0 +1,54 @@
+.tutor-statistics-drawer-trigger {
+    position: fixed;
+    top: 8.5rem;
+    right: 0;
+    z-index: 1040;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 4rem;
+    padding: .4rem;
+    border: 0;
+    border-radius: .75rem 0 0 .75rem;
+    background: #ad0151;
+    color: #fff;
+}
+.tutor-statistics-drawer-trigger svg { width: 2.5rem; height: 2.5rem; }
+.tutor-statistics-drawer-trigger:hover { filter: brightness(1.1); }
+.tutor-statistics-drawer-trigger:focus-visible {
+    outline: 3px solid #4ac1c1;
+    outline-offset: 3px;
+}
+.tutor-statistics-drawer { --bs-offcanvas-width: min(64rem, 100vw); }
+.tutor-statistics-drawer .offcanvas-header {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    background: #fff;
+    color: #111;
+    padding: 1rem 1.5rem .5rem;
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    box-shadow:
+        0 0.35rem 0.9rem rgba(0, 0, 0, 0.08),
+        0 0.08rem 0.3rem rgba(0, 0, 0, 0.04);
+}
+.tutor-statistics-drawer .offcanvas-title { font-size: 1.25rem; font-weight: 600; }
+.tutor-statistics-drawer .btn-close { filter: none; }
+.tutor-statistics-drawer .offcanvas-body { padding: 0; display: flex; overflow: hidden; }
+.tutor-statistics-drawer iframe { width: 100%; flex: 1; height: 100%; border: 0; }
+body.tutor-statistics-embedded {
+    display: block;
+    min-height: 100vh;
+    background-color: #fff;
+    background-image: url("/Media/common/backgroundNew.png");
+    background-position: center top;
+    background-repeat: repeat;
+    background-size: 890px 360px;
+}
+.tutor-statistics-embedded .tutor-profile-page { display: block; max-width: none; margin: 0; padding: .5rem 1.5rem 1.5rem !important; }
+.tutor-statistics-embedded .tutor-profile-mobile-card { display: block; }
+.tutor-statistics-embedded .tutor-statistics-content { width: 100%; margin: 0; padding: 0; background: transparent; box-shadow: none; }
+@media (max-width: 575.98px) {
+    .tutor-statistics-embedded .tutor-profile-page { padding: .5rem 1rem 1rem !important; }
+}

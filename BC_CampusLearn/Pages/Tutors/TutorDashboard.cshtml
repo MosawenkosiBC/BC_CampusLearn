@@ -6,6 +6,7 @@
 }
 
 @section Styles {
+    <link rel="stylesheet" href="~/css/tutor-statistics-drawer.css" asp-append-version="true" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Valley+Sans:ital,wght@0,100..900;1,100..900&amp;display=swap"
@@ -32,6 +33,37 @@
 
 @await Html.PartialAsync(
     "~/Pages/Shared/Components/NavigationDrawer/_NavigationDrawer.cshtml")
+
+<button type="button" class="tutor-statistics-drawer-trigger"
+        data-bs-toggle="offcanvas" data-bs-target="#tutor-statistics-drawer"
+        aria-controls="tutor-statistics-drawer" aria-label="Open statistics"
+        title="Statistics">
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M0 0h48v48H0z" fill="none" />
+        <path fill="#ad0151" d="M38.5 5.5h-29a4 4 0 0 0-4 4v29a4 4 0 0 0 4 4h29a4 4 0 0 0 4-4v-29a4 4 0 0 0-4-4" />
+        <g fill="#fff" stroke="none">
+            <circle cx="24" cy="19" r="3" />
+            <circle cx="34" cy="19" r="3" />
+            <circle cx="14" cy="19" r="3" />
+            <circle cx="24" cy="29" r="3" />
+            <circle cx="34" cy="29" r="3" />
+            <circle cx="14" cy="29" r="3" />
+        </g>
+    </svg>
+</button>
+
+<div class="offcanvas offcanvas-end tutor-statistics-drawer" tabindex="-1"
+     id="tutor-statistics-drawer" aria-labelledby="tutor-statistics-drawer-title">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title" id="tutor-statistics-drawer-title">Statistics Overview</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close statistics"></button>
+    </div>
+    <div class="offcanvas-body">
+        <iframe title="Your tutoring statistics"
+                data-statistics-drawer-frame
+                data-src="@Url.Page("/Tutors/StatisticsOverview", new { Embed = true })"></iframe>
+    </div>
+</div>
 
 <section class="container py-4 tutor-dashboard-page">
     <div class="tutor-dashboard-heading">
@@ -1234,6 +1266,7 @@
 }
 
 @section Scripts {
+    <script src="~/js/tutor-statistics-drawer.js" asp-append-version="true"></script>
     <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@7.0.2/all/global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@7.0.2/themes/classic/global.min.js"></script>

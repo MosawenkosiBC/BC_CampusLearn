@@ -98,7 +98,14 @@ public class SessionsModel : PageModel
                 status.ToDisplayText(),
                 status.ToString()));
 
+    [BindProperty(SupportsGet = true)]
+    public string? ReviewFilter { get; set; }
+
+    public int PendingStudentReviewCount { get; private set; }
+    public int PendingTutorReviewCount { get; private set; }
+
     public bool HasActiveFilters =>
+        ReviewFilter is not null ||
         !string.IsNullOrWhiteSpace(StudentFilter) ||
         !string.IsNullOrWhiteSpace(ModuleFilter) ||
         DateFilter.HasValue ||
@@ -128,6 +135,7 @@ public class SessionsModel : PageModel
             ["SortDirection"] = GetNextSortDirection(column)
         };
 
+        AddRouteValue(routeData, "ReviewFilter", ReviewFilter);
         AddRouteValue(routeData, "StudentFilter", StudentFilter);
         AddRouteValue(routeData, "ModuleFilter", ModuleFilter);
         AddRouteValue(
@@ -167,6 +175,33 @@ public class SessionsModel : PageModel
         IQueryable<Booking> query = _context.Bookings
             .AsNoTracking()
             .Where(booking => booking.TutorId == tutorId.Value);
+
+        ReviewFilter = ReviewFilter?.Trim().ToLowerInvariant();
+        if (ReviewFilter is not ("student" or "tutor"))
+        {
+            ReviewFilter = null;
+        }
+
+        // Workload totals cover this tutor's completed sessions, before list filters.
+        PendingStudentReviewCount = await query.CountAsync(booking =>
+            booking.Status == BookingStatus.Completed &&
+            booking.StudentEvaluation == null, cancellationToken);
+        PendingTutorReviewCount = await query.CountAsync(booking =>
+            booking.Status == BookingStatus.Completed &&
+            booking.TutorEvaluation == null, cancellationToken);
+
+        if (ReviewFilter == "student")
+        {
+            query = query.Where(booking =>
+                booking.Status == BookingStatus.Completed &&
+                booking.StudentEvaluation == null);
+        }
+        else if (ReviewFilter == "tutor")
+        {
+            query = query.Where(booking =>
+                booking.Status == BookingStatus.Completed &&
+                booking.TutorEvaluation == null);
+        }
 
         if (!string.IsNullOrWhiteSpace(StudentFilter))
         {

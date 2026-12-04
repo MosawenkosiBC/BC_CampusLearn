@@ -3,6 +3,10 @@
 
 @{
     ViewData["Title"] = "Statistics Overview";
+    if (Model.Embed)
+    {
+        Layout = "_TutorStatisticsDrawerLayout";
+    }
     string moduleLabels = System.Text.Json.JsonSerializer.Serialize(
         Model.Statistics.TopModules.Select(item => item.ModuleCode));
     string moduleCompletedValues = System.Text.Json.JsonSerializer.Serialize(
@@ -34,11 +38,17 @@
           asp-append-version="true" />
 }
 
-@await Html.PartialAsync(
-    "~/Pages/Shared/Components/NavigationDrawer/_NavigationDrawer.cshtml")
+@if (!Model.Embed)
+{
+    @await Html.PartialAsync(
+        "~/Pages/Shared/Components/NavigationDrawer/_NavigationDrawer.cshtml")
+}
 
 <section class="tutor-profile-page tutor-statistics-page py-4">
-    <h1 class="tutor-manage-profile-title">Manage Account</h1>
+    @if (!Model.Embed)
+    {
+        <h1 class="tutor-manage-profile-title">Manage Account</h1>
+    }
 
     @if (TempData["ProfileImageError"] is string imageError)
     {
@@ -48,6 +58,8 @@
                 CampusAlertVariant.Danger))
     }
     <div class="tutor-profile-mobile-card">
+    @if (!Model.Embed)
+    {
     <aside class="tutor-profile-card" aria-label="Tutor account navigation">
         <div class="tutor-profile-identity">
             <div class="tutor-profile-photo-wrap">
@@ -147,6 +159,7 @@
             </a>
         </nav>
     </aside>
+    }
 
     <div class="tutor-statistics-content">
         <header class="tutor-statistics-header">
@@ -154,10 +167,14 @@
                 <h2>Statistics Overview</h2>
                 <p>Performance based on your recorded tutoring sessions.</p>
             </div>
-            <form method="get"
+            <form method="get" target="_self"
                   class="tutor-statistics-range"
                   data-statistics-period-form
                   data-current-period="@Model.Range">
+                @if (Model.Embed)
+                {
+                    <input type="hidden" name="Embed" value="true" />
+                }
                 <div class="tutor-statistics-range-field">
                     <label for="statistics-range">Period</label>
                     <select id="statistics-range"
@@ -261,10 +278,13 @@
                 <h3 class="tutor-statistics-section-title">Session status</h3>
                 <section class="tutor-statistics-panel tutor-statistics-status-panel">
                     <dl class="tutor-session-status-stats">
-                        <div>
-                            <dt>Total sessions completed</dt>
-                            <dd>@Model.Statistics.CompletedSessions</dd>
-                        </div>
+                        @if (!Model.Embed)
+                        {
+                            <div>
+                                <dt>Total sessions completed</dt>
+                                <dd>@Model.Statistics.CompletedSessions</dd>
+                            </div>
+                        }
                         <div>
                             <dt>
                                 <button type="button" class="tutor-pending-review-trigger"
@@ -331,7 +351,10 @@
             </div>
         </div>
 
-        <partial name="_TutorSupportPanel" />
+        @if (!Model.Embed)
+        {
+            <partial name="_TutorSupportPanel" />
+        }
     </div>
     </div>
 </section>
@@ -407,7 +430,11 @@
      data-open-on-load="@((!string.IsNullOrWhiteSpace(Model.DateRangeError)).ToString().ToLowerInvariant())">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form method="get" class="tutor-statistics-date-form">
+            <form method="get" target="_self" class="tutor-statistics-date-form">
+                @if (Model.Embed)
+                {
+                    <input type="hidden" name="Embed" value="true" />
+                }
                 <input type="hidden" name="Range" value="custom" />
                 <div class="modal-header">
                     <div>
