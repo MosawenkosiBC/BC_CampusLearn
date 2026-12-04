@@ -54,9 +54,10 @@
 
 <div class="offcanvas offcanvas-end tutor-statistics-drawer" tabindex="-1"
      id="tutor-statistics-drawer" aria-labelledby="tutor-statistics-drawer-title">
-    <div class="offcanvas-header">
+    <div class="offcanvas-header tutor-statistics-drawer-header">
         <h2 class="offcanvas-title" id="tutor-statistics-drawer-title">Statistics Overview</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close statistics"></button>
+        <button type="button" class="btn-close tutor-statistics-drawer-close"
+                data-bs-dismiss="offcanvas" aria-label="Close statistics"></button>
     </div>
     <div class="offcanvas-body">
         <iframe title="Your tutoring statistics"
@@ -278,6 +279,12 @@
             </a>
         </div>
     </div>
+
+    <button type="button" class="tutor-statistics-mobile-trigger"
+            data-bs-toggle="offcanvas" data-bs-target="#tutor-statistics-drawer"
+            aria-controls="tutor-statistics-drawer">
+        Statistics Overview
+    </button>
 
     @if (Model.ShowSeniorTutorApplicationButton)
     {
