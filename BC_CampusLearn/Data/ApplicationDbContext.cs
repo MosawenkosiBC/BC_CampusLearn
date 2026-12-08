@@ -75,6 +75,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<SessionMessage> SessionMessages =>
         Set<SessionMessage>();
 
+    public DbSet<TutorHeadReviewAlertPreference> TutorHeadReviewAlertPreferences =>
+        Set<TutorHeadReviewAlertPreference>();
+
     public DbSet<UserNotification> UserNotifications =>
         Set<UserNotification>();
 

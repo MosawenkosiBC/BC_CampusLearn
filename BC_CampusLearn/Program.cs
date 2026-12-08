@@ -164,6 +164,7 @@ builder.Services.AddHttpClient<IEmailNotificationClient, GraphEmailNotificationC
     });
 builder.Services.AddHostedService<EmailNotificationWorker>();
 builder.Services.AddHostedService<CampusEventNotificationWorker>();
+builder.Services.AddHostedService<TutorHeadReviewDigestWorker>();
 builder.Services.AddHostedService<SuperAdminReviewThresholdWorker>();
 builder.Services.AddHttpClient<ITeamsCalendarClient, TeamsCalendarClient>(client =>
     {

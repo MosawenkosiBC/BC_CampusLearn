@@ -215,6 +215,35 @@
 
 .admin-senior-applications { min-width: 0; }
 
+.admin-senior-results-heading {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.admin-senior-results-heading .admin-tutor-result-count { margin: 0; }
+
+.admin-export-link {
+    background: #1f1f1f;
+    border-radius: .35rem;
+    color: #fff;
+    display: inline-flex;
+    font-size: .9rem;
+    font-weight: 700;
+    justify-content: center;
+    padding: .65rem 1rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.admin-export-link:hover,
+.admin-export-link:focus-visible {
+    background: #a52a9f;
+    color: #fff;
+}
+
 .admin-senior-applications-table td,
 .admin-senior-applications-table th {
     min-width: 8.5rem;

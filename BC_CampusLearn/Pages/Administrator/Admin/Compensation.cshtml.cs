@@ -1,3 +1,4 @@
+using System.Globalization;
 using BC_CampusLearn.Authentication;
 using BC_CampusLearn.Data;
 using BC_CampusLearn.Models.Entities;
@@ -27,6 +28,12 @@ public class CompensationModel(
     public DateOnly? To { get; set; }
     [BindProperty(SupportsGet = true)]
     public int TutorPage { get; set; } = 1;
+    [BindProperty(SupportsGet = true)]
+    public string? PaymentDate { get; set; }
+    [BindProperty(SupportsGet = true)]
+    public bool FullExportHash { get; set; }
+    public bool ShowPaymentDateModal { get; private set; }
+    public string? PaymentDateError { get; private set; }
     public int TotalPages { get; private set; } = 1;
 
     public DateOnly PeriodStart { get; private set; }
@@ -61,20 +68,64 @@ public class CompensationModel(
             return Page();
         }
 
+        if (!DateOnly.TryParseExact(PaymentDate, ["dd-MM-yyyy", "ddMMyyyy"], CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var paymentDate))
+        {
+            ShowPaymentDateModal = true;
+            if (PaymentDate is not null || ModelState.ContainsKey(nameof(PaymentDate)))
+                PaymentDateError = "Enter a valid payment date in dd-mm-yyyy format.";
+            return Page();
+        }
+
         var tutorIds = Tutors.Select(tutor => tutor.TutorId).ToList();
         var banking = await context.TutorBankingDetails.AsNoTracking()
             .Where(details => tutorIds.Contains(details.TutorId))
             .ToDictionaryAsync(details => details.TutorId, cancellationToken);
-        var exportTutors = Tutors.Select(tutor => tutor with
+        var personalNames = await context.TutorPersonalInformation.AsNoTracking()
+            .Where(info => tutorIds.Contains(info.TutorId))
+            .Select(info => new { info.TutorId, info.FullNames, info.Surname })
+            .ToDictionaryAsync(info => info.TutorId, cancellationToken);
+        var exportTutors = Tutors.Select(tutor =>
         {
-            BankingDetails = banking.GetValueOrDefault(tutor.TutorId)
+            var personalName = personalNames.GetValueOrDefault(tutor.TutorId);
+            return tutor with
+            {
+                Name = ExportName(tutor.Name, personalName?.FullNames, personalName?.Surname),
+                BankingDetails = banking.GetValueOrDefault(tutor.TutorId)
+            };
         }).ToList();
 
-        return File(CompensationWorkbook.Create(PeriodStart, PeriodEnd, CurrencyCode,
-            exportTutors, Sessions, timeProvider.GetUtcNow()),
+        return File(CompensationWorkbook.Create(PeriodEnd, exportTutors, paymentDate, fullHash: FullExportHash),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"Tutor-compensation_{PeriodStart:yyyy-MM-dd}_to_{PeriodEnd:yyyy-MM-dd}.xlsx");
     }
+
+    private static string ExportName(string displayName, string? fullNames, string? surname)
+    {
+        bool hasHrName = !string.IsNullOrWhiteSpace(fullNames) && !string.IsNullOrWhiteSpace(surname);
+        // Older HR prefills split the display name at its last space, even when it was surname-first.
+        bool matchesDisplayName = string.Equals(displayName.Trim(), $"{fullNames?.Trim()} {surname?.Trim()}",
+            StringComparison.OrdinalIgnoreCase);
+        int comma = displayName.IndexOf(", ", StringComparison.Ordinal);
+        if (comma > 0 && (!hasHrName || matchesDisplayName))
+        {
+            string displaySurname = displayName[..comma].Trim();
+            string firstName = FirstWord(displayName[(comma + 1)..]);
+            if (displaySurname.Length > 0 && firstName.Length > 0)
+                return $"{firstName} {displaySurname}";
+        }
+
+        if (hasHrName)
+        {
+            return $"{FirstWord(fullNames!)} {surname!.Trim()}";
+        }
+
+        string[] parts = displayName.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 1 ? $"{parts[0]} {parts[^1]}" : parts.FirstOrDefault() ?? "";
+    }
+
+    private static string FirstWord(string name) =>
+        name.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
 
     private async Task LoadAsync(CancellationToken cancellationToken)
     {

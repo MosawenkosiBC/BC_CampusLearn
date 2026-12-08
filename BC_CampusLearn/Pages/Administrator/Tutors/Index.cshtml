@@ -223,10 +223,20 @@
             </aside>
 
             <div class="admin-tutor-results admin-senior-applications" id="senior-applications">
-            <p class="admin-tutor-result-count" role="status">
-                Showing <strong>@visibleApplicationRange</strong> of
-                <strong>@Model.TotalApplications</strong> applications
-            </p>
+            <div class="admin-senior-results-heading">
+                <p class="admin-tutor-result-count" role="status">
+                    Showing <strong>@visibleApplicationRange</strong> of
+                    <strong>@Model.TotalApplications</strong> applications
+                </p>
+                <a asp-page-handler="ExportSeniorApplications"
+                   asp-route-Tab="senior-applications"
+                   asp-route-ApplicationSearch="@Model.ApplicationSearch"
+                   asp-route-ApplicationStatus="@Model.ApplicationStatus"
+                   asp-route-ApplicationArchive="@Model.ApplicationArchive"
+                   class="admin-export-link">
+                    Export Excel
+                </a>
+            </div>
 
             <div class="admin-tutors-table-wrap"
                  role="region"

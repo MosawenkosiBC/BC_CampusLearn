@@ -38,8 +38,15 @@ public class AdminCompensationTests
         {
             var assignment = Assignment(id);
             assignment.Tutor.BcUser.DisplayName = $"Tutor {id:00}";
+            assignment.Tutor.ApplicationStage = TutorApplicationStage.Placement;
             assignment.Tutor.BcUser.Role = id == 12 ? BcUserRole.HeadOfTutors :
                 id == 11 ? BcUserRole.SeniorTutor : BcUserRole.Tutor;
+            assignment.Tutor.BankingDetails = new TutorBankingDetails
+            {
+                AccountHolder = assignment.Tutor.BcUser.DisplayName,
+                RecipientAccountNumber = "99999999999",
+                AccountType = "Savings", BranchCode = "001234", BankName = "Test Bank"
+            };
             context.TutorCourseModules.Add(assignment);
             context.Bookings.Add(Booking(id, assignment, "2026-10-01T08:00:00Z", 100m));
         }
@@ -63,7 +70,12 @@ public class AdminCompensationTests
         Assert.Equal(1200m, page.TotalEarnings);
         var export = Assert.IsType<FileContentResult>(await page.OnGetDownloadAsync(CancellationToken.None));
         using var zip = new ZipArchive(new MemoryStream(export.FileContents));
-        Assert.Equal("1200", Cell(Read(zip, "xl/worksheets/sheet1.xml"), "L25").Element(S + "v")?.Value);
+        var summary = Read(zip, "xl/worksheets/sheet1.xml");
+        Assert.Equal(Enumerable.Range(1, 16),
+            summary.Descendants(S + "row").Select(row => (int)row.Attribute("r")!));
+        Assert.Equal("262091935981", Cell(summary, "B3").Element(S + "v")?.Value);
+        Assert.Contains("MOD(--A3+SUMPRODUCT(--RIGHT(B5:B16,12)),1000000000000)",
+            Cell(summary, "B3").Element(S + "f")!.Value);
 
         page.TutorPage = 999;
         await page.OnGetAsync(CancellationToken.None);
@@ -133,17 +145,26 @@ public class AdminCompensationTests
         Assert.True(page.CanExport);
     }
 
-    [Fact]
-    public async Task CustomDatesDriveTableAndExcelDatesAndMatchingTotals()
+    [Theory]
+    [InlineData("15-10-2026", false)]
+    [InlineData("15102026", true)]
+    public async Task CustomDatesAndSettingsDrivePaymentSheet(string paymentDate, bool fullHash)
     {
         await using var context = CreateContext();
         var assignment = Assignment(1);
-        assignment.Tutor.BcUser.DisplayName = "=SUM(1,2) & Tutor";
+        assignment.Tutor.BcUser.DisplayName = "=SUM(1,2) Middle Tutor";
+        assignment.Tutor.BankingDetails = new TutorBankingDetails
+        {
+            AccountHolder = "Example Tutor", RecipientAccountNumber = "0012345678",
+            AccountType = "Savings", BranchCode = "001234", BankName = "Test Bank"
+        };
         context.TutorCourseModules.Add(assignment);
         context.Bookings.AddRange(Booking(1, assignment, "2026-09-01T08:00:00Z", 125.50m),
             Booking(2, assignment, "2026-09-02T08:00:00Z", 200m));
         await context.SaveChangesAsync();
-        var page = Page(context);
+        var page = Page(context, now: "2026-10-07T22:30:00Z");
+        page.PaymentDate = paymentDate;
+        page.FullExportHash = fullHash;
         page.Period = "custom";
         page.From = new(2026, 9, 1);
         page.To = new(2026, 9, 1);
@@ -161,54 +182,75 @@ public class AdminCompensationTests
             XDocument.Load(stream);
         }
         var summary = Read(zip, "xl/worksheets/sheet1.xml");
-        var details = Read(zip, "xl/worksheets/sheet2.xml");
-        Assert.Equal("inlineStr", Cell(summary, "A11").Attribute("t")?.Value);
-        Assert.Equal("=SUM(1,2) & Tutor", Cell(summary, "A11").Descendants(S + "t").Single().Value);
-        Assert.Equal("125.50", Cell(summary, "L11").Element(S + "v")?.Value);
-        Assert.Equal("SUM(L11:L11)", Cell(summary, "L14").Element(S + "f")?.Value);
-        Assert.Equal("125.50", Cell(summary, "L14").Element(S + "v")?.Value);
-        Assert.Equal("125.50", Cell(details, "G14").Element(S + "v")?.Value);
-        Assert.Equal("SUM(K11:K11)", Cell(summary, "K14").Element(S + "f")?.Value);
-        Assert.Equal("SUM(G11:G11)", Cell(details, "G14").Element(S + "f")?.Value);
-        foreach (var sheet in new[] { summary, details })
-        {
-            Assert.DoesNotContain(sheet.Descendants(S + "row"), row => new[] { "2", "12", "13" }.Contains(row.Attribute("r")?.Value));
-            Assert.DoesNotContain(sheet.Descendants(S + "t"), text => text.Value is "Currency" or "Period basis" or "Tutor ID" or "Number" or "Campus" or "Personnel number");
-            Assert.Equal("6", Cell(sheet, "A14").Attribute("s")?.Value);
-        }
-        Assert.Equal("Student number", Cell(summary, "B10").Descendants(S + "t").Single().Value);
-        Assert.Equal("Student number", Cell(details, "C10").Descendants(S + "t").Single().Value);
-        Assert.Equal("A10:L11", summary.Root!.Element(S + "autoFilter")!.Attribute("ref")?.Value);
-        Assert.Equal("Own reference", Cell(summary, "I10").Descendants(S + "t").Single().Value);
-        Assert.Equal("Recipient reference", Cell(summary, "J10").Descendants(S + "t").Single().Value);
-        Assert.Equal("=SUM(1,2) & Tutor", Cell(summary, "I11").Descendants(S + "t").Single().Value);
-        Assert.Equal("inlineStr", Cell(summary, "I11").Attribute("t")?.Value);
-        Assert.Equal("BC Tutor FEE Nov 2026", Cell(summary, "J11").Descendants(S + "t").Single().Value);
-        Assert.Equal("A10:G11", details.Root!.Element(S + "autoFilter")!.Attribute("ref")?.Value);
+        var workbook = Read(zip, "xl/workbook.xml");
+        Assert.Equal("Tutor earnings", (string?)Assert.Single(workbook.Descendants(S + "sheet")).Attribute("name"));
+        Assert.Null(zip.GetEntry("xl/worksheets/sheet2.xml"));
+        Assert.Equal("BInSol - U ver 1.00", Cell(summary, "A1").Descendants(S + "t").Single().Value);
+        Assert.Equal("15-10-2026", Cell(summary, "A2").Descendants(S + "t").Single().Value);
+        Assert.Equal("62091935993", Cell(summary, "A3").Descendants(S + "t").Single().Value);
+        var hashTotalCell = Cell(summary, "B3");
+        Assert.Equal("62104281671", hashTotalCell.Element(S + "v")?.Value);
+        Assert.Null(hashTotalCell.Attribute("t"));
+        Assert.Contains("MOD(--A3+SUMPRODUCT(--RIGHT(B5:B5,12)),1000000000000)",
+            hashTotalCell.Element(S + "f")!.Value);
+        Assert.Equal("1", (string?)workbook.Root!.Element(S + "calcPr")!.Attribute("fullCalcOnLoad"));
+        Assert.Equal("inlineStr", Cell(summary, "A5").Attribute("t")?.Value);
+        Assert.Equal("=SUM(1,2) TUTOR", Cell(summary, "A5").Descendants(S + "t").Single().Value);
+        Assert.Equal("125.50", Cell(summary, "E5").Element(S + "v")?.Value);
+        Assert.Equal(5, summary.Descendants(S + "row").Count());
+        Assert.Empty(summary.Descendants(S + "pane"));
+        Assert.Empty(summary.Descendants(S + "autoFilter"));
+        Assert.DoesNotContain(summary.Descendants(S + "t"), text => text.Value is "Currency" or "Period basis" or "Tutor ID" or "Number" or "Campus" or "Personnel number");
+        var headers = summary.Descendants(S + "row").Single(row => row.Attribute("r")?.Value == "4");
+        Assert.Equal(new[] { "RECIPIENT NAME", "RECIPIENT ACCOUNT", "RECIPIENT ACCOUNT TYPE",
+            "BRANCHCODE", "AMOUNT", "OWN REFERENCE", "RECIPIENT REFERENCE", "EMAIL 1 NOTIFY",
+            "EMAIL 1 ADDRESS", "EMAIL 1 SUBJECT" }, headers.Descendants(S + "t").Select(text => text.Value));
+        Assert.Equal(new[] { "=SUM(1,2) TUTOR", "BC TUTOR FEE 09-2026", "YES", "t1@campus.test", "=SUM(1,2) TUTOR" },
+            new[] { "F5", "G5", "H5", "I5", "J5" }.Select(address => Cell(summary, address).Descendants(S + "t").Single().Value));
+        Assert.Equal("inlineStr", Cell(summary, "F5").Attribute("t")?.Value);
+        Assert.Equal("inlineStr", Cell(summary, "J5").Attribute("t")?.Value);
         var styles = Read(zip, "xl/styles.xml");
-        var totalStyle = styles.Root!.Element(S + "cellXfs")!.Elements().ElementAt(6);
-        Assert.Equal("2", totalStyle.Attribute("fontId")?.Value);
-        Assert.Equal("3", totalStyle.Attribute("fillId")?.Value);
-        Assert.Equal("FF000000", styles.Root.Element(S + "fills")!.Elements().ElementAt(3)
-            .Descendants(S + "fgColor").Single().Attribute("rgb")?.Value);
-        double startDate = double.Parse(Cell(summary, "B3").Element(S + "v")!.Value, CultureInfo.InvariantCulture);
-        Assert.Equal(new DateTime(2026, 9, 1), DateTime.FromOADate(startDate));
-        Assert.Equal(Cell(summary, "B3").Element(S + "v")!.Value, Cell(summary, "B4").Element(S + "v")!.Value);
-        Assert.Equal("5", Cell(details, "E11").Attribute("s")?.Value);
-        Assert.Equal(new DateTime(2026, 9, 1, 10, 0, 0), DateTime.FromOADate(
-            double.Parse(Cell(details, "E11").Element(S + "v")!.Value, CultureInfo.InvariantCulture)));
+        var hashTotalStyle = styles.Root!.Element(S + "cellXfs")!.Elements()
+            .ElementAt((int)hashTotalCell.Attribute("s")!);
+        Assert.Equal("22", (string?)summary.Descendants(S + "col").First().Attribute("width"));
+        Assert.Equal(fullHash ? "164" : "11", (string?)hashTotalStyle.Attribute("numFmtId"));
+        Assert.Contains(styles.Descendants(S + "numFmt"),
+            format => (string?)format.Attribute("numFmtId") == "164" &&
+                (string?)format.Attribute("formatCode") == "000000000000");
+        Assert.All(headers.Elements(S + "c"),
+            header => Assert.Equal("0", (string?)header.Attribute("s")));
+        var defaultStyle = styles.Root!.Element(S + "cellXfs")!.Elements().First();
+        Assert.Equal("0", (string?)defaultStyle.Attribute("fontId"));
+        Assert.Equal("0", (string?)defaultStyle.Attribute("fillId"));
     }
 
-    [Fact]
-    public async Task ExportUsesLatestBankingDetailsAsTextAndLeavesMissingBankingBlank()
+    [Theory]
+    [InlineData("Lebo Middle", "Van Wyk", "Current", "1")]
+    [InlineData("Van Wyk, Lebo", "Middle", "Saving", "2")]
+    [InlineData("Lebo Middle", "Van Wyk", "Transmission", "3")]
+    [InlineData("Lebo Middle", "Van Wyk", "Other", null)]
+    public async Task ExportUsesFirstNameBeforeSurnameAndWritesSupportedAccountTypeCodes(
+        string fullNames, string surname, string accountType, string? expectedCode)
     {
         await using var context = CreateContext();
         var first = Assignment(1);
         var second = Assignment(2);
+        first.Tutor.BcUser.DisplayName = "Van Wyk, Lebo Middle";
+        second.Tutor.BcUser.DisplayName = "Zulu, Thando Other";
         first.Tutor.BankingDetails = new TutorBankingDetails
         {
             AccountHolder = "=Holder & Name", RecipientAccountNumber = "001234567890",
             AccountType = "Savings", BranchCode = "001234", BankName = "Test Bank"
+        };
+        first.Tutor.PersonalInformation = new TutorPersonalInformation
+        {
+            FullNames = fullNames, Surname = surname,
+            PhysicalHomeAddress = "Address", StreetAddress = "Street", Suburb = "Suburb",
+            City = "City", Province = "Province", Country = "Country", PostalCode = "1234",
+            IncomeTaxNumber = "1234", HomeLanguage = "English", Gender = "Example",
+            Nationality = "Example", IdentityOrPassportNumber = "1234",
+            EmergencyContactName = "Contact", EmergencyContactPrimaryPhone = "0123456789",
+            EmergencyContactRelationship = "Relative"
         };
         context.TutorCourseModules.AddRange(first, second);
         context.Bookings.AddRange(Booking(1, first, "2026-10-01T08:00:00Z", 100m),
@@ -219,22 +261,33 @@ public class AdminCompensationTests
         await page.OnGetAsync(CancellationToken.None);
         Assert.Equal("001234", page.Tutors.Single(tutor => tutor.TutorId == 1).BranchCode);
         Assert.Equal(string.Empty, page.Tutors.Single(tutor => tutor.TutorId == 2).BranchCode);
-        first.Tutor.BankingDetails.BankName = "Updated Bank";
+        first.Tutor.BankingDetails.AccountType = accountType;
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
         var export = Assert.IsType<FileContentResult>(await page.OnGetDownloadAsync(CancellationToken.None));
         using var zip = new ZipArchive(new MemoryStream(export.FileContents));
         var summary = Read(zip, "xl/worksheets/sheet1.xml");
-        Assert.Equal(new[] { "Account holder", "Recipient account number", "Account type", "Branch code", "Bank name" },
-            new[] { "D10", "E10", "F10", "G10", "H10" }.Select(address => Cell(summary, address).Descendants(S + "t").Single().Value));
-        Assert.Equal(new[] { "=Holder & Name", "001234567890", "Savings", "001234", "Updated Bank" },
-            new[] { "D11", "E11", "F11", "G11", "H11" }.Select(address => Cell(summary, address).Descendants(S + "t").Single().Value));
-        foreach (var column in new[] { "D", "E", "F", "G", "H" })
+        Assert.Equal("LEBO VAN WYK", Cell(summary, "A5").Descendants(S + "t").Single().Value);
+        Assert.Equal("THANDO ZULU", Cell(summary, "A6").Descendants(S + "t").Single().Value);
+        var hashTotalCell = Cell(summary, "B3");
+        Assert.Equal("", hashTotalCell.Element(S + "v")?.Value);
+        Assert.Equal("str", (string?)hashTotalCell.Attribute("t"));
+        Assert.Contains("=ROWS(B5:B6)", hashTotalCell.Element(S + "f")!.Value);
+        Assert.Equal("001234567890", Cell(summary, "B5").Descendants(S + "t").Single().Value);
+        Assert.Equal("001234", Cell(summary, "D5").Descendants(S + "t").Single().Value);
+        var accountTypeCell = Cell(summary, "C5");
+        Assert.Equal(expectedCode, accountTypeCell.Element(S + "v")?.Value);
+        if (expectedCode is not null)
+            Assert.Null(accountTypeCell.Attribute("t"));
+        else
+            Assert.Equal("", accountTypeCell.Descendants(S + "t").Single().Value);
+        foreach (var column in new[] { "B", "D" })
         {
-            Assert.Equal("inlineStr", Cell(summary, column + "11").Attribute("t")?.Value);
-            Assert.Null(Cell(summary, column + "11").Element(S + "f"));
-            Assert.Equal("", Cell(summary, column + "12").Descendants(S + "t").Single().Value);
+            Assert.Equal("inlineStr", Cell(summary, column + "5").Attribute("t")?.Value);
+            Assert.Null(Cell(summary, column + "5").Element(S + "f"));
+            Assert.Equal("", Cell(summary, column + "6").Descendants(S + "t").Single().Value);
         }
+        Assert.Equal("", Cell(summary, "C6").Descendants(S + "t").Single().Value);
     }
 
     [Fact]
@@ -300,6 +353,40 @@ public class AdminCompensationTests
         Assert.IsType<ForbidResult>(await page.OnGetDownloadAsync(CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("2026-10-15")]
+    [InlineData("31-02-2026")]
+    [InlineData("15-14-2026")]
+    [InlineData("15142026")]
+    public async Task DownloadRequiresAValidPaymentDate(string? paymentDate)
+    {
+        await using var context = CreateContext();
+        await context.SaveChangesAsync();
+        var page = Page(context);
+        page.PaymentDate = paymentDate;
+        page.ModelState.SetModelValue(nameof(page.PaymentDate), paymentDate, paymentDate);
+        page.ModelState.MarkFieldValid(nameof(page.PaymentDate));
+
+        Assert.IsType<PageResult>(await page.OnGetDownloadAsync(CancellationToken.None));
+        Assert.True(page.ShowPaymentDateModal);
+        Assert.Contains("dd-mm-yyyy", page.PaymentDateError);
+        Assert.True(page.CanExport);
+    }
+
+    [Fact]
+    public async Task OpeningDownloadWithoutSubmittingADateShowsThePromptWithoutAnError()
+    {
+        await using var context = CreateContext();
+        await context.SaveChangesAsync();
+        var page = Page(context);
+        page.PaymentDate = null;
+
+        Assert.IsType<PageResult>(await page.OnGetDownloadAsync(CancellationToken.None));
+        Assert.True(page.ShowPaymentDateModal);
+        Assert.Null(page.PaymentDateError);
+    }
+
     [Fact]
     public async Task InvalidPeriodCannotExportAndEmptyPeriodExportsZeroTotals()
     {
@@ -312,7 +399,11 @@ public class AdminCompensationTests
         Assert.IsType<PageResult>(await page.OnGetDownloadAsync(CancellationToken.None));
         Assert.False(page.ModelState.IsValid);
         var empty = Page(context);
-        Assert.IsType<FileContentResult>(await empty.OnGetDownloadAsync(CancellationToken.None));
+        var emptyExport = Assert.IsType<FileContentResult>(await empty.OnGetDownloadAsync(CancellationToken.None));
+        using var zip = new ZipArchive(new MemoryStream(emptyExport.FileContents));
+        var hashTotalCell = Cell(Read(zip, "xl/worksheets/sheet1.xml"), "B3");
+        Assert.Equal("MOD(--A3,1000000000000)", hashTotalCell.Element(S + "f")?.Value);
+        Assert.Equal("62091935993", hashTotalCell.Element(S + "v")?.Value);
         Assert.Equal(0m, empty.TotalEarnings);
         Assert.Equal(0, empty.TutorCount);
     }
@@ -353,7 +444,10 @@ public class AdminCompensationTests
         document.Descendants(S + "c").Single(cell => (string?)cell.Attribute("r") == address);
     private static CompensationModel Page(ApplicationDbContext context,
         BcUserRole role = BcUserRole.SuperAdmin, string now = "2026-10-07T08:00:00Z") =>
-        new(context, new UserService(role), new FixedTime(DateTimeOffset.Parse(now, CultureInfo.InvariantCulture)));
+        new(context, new UserService(role), new FixedTime(DateTimeOffset.Parse(now, CultureInfo.InvariantCulture)))
+        {
+            PaymentDate = "15-10-2026"
+        };
     private sealed class UserService(BcUserRole role) : ICurrentUserService
     {
         public bool IsAuthenticated => true;

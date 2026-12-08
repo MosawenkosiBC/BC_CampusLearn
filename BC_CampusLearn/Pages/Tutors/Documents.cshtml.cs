@@ -34,6 +34,13 @@ public class DocumentsModel : PageModel
     [BindProperty]
     public PersonalInformationInput Input { get; set; } = new();
 
+    public IReadOnlyList<(string Value, string Label)> AccountTypeOptions { get; } =
+    [
+        (TutorAccountTypes.Current, "Current / Cheque"),
+        (TutorAccountTypes.Savings, TutorAccountTypes.Savings),
+        (TutorAccountTypes.Transmission, TutorAccountTypes.Transmission)
+    ];
+
     public bool HasSavedInformation { get; private set; }
     public bool HasCompletedInformation { get; private set; }
 
@@ -168,7 +175,7 @@ public class DocumentsModel : PageModel
             BranchCode = banking?.BranchCode,
             AccountNumber = banking?.RecipientAccountNumber,
             AccountHolderName = banking?.AccountHolder,
-            AccountType = banking?.AccountType,
+            AccountType = TutorAccountTypes.Normalize(banking?.AccountType),
             SignatureName = info?.SignatureName,
             SignatureDataUrl = info?.SignatureImage is { Length: > 0 } signature
                 ? $"{PngDataUrlPrefix}{Convert.ToBase64String(signature)}"
@@ -426,16 +433,26 @@ public class DocumentsModel : PageModel
         [Required, StringLength(150), Display(Name = "Bank name")]
         public string? BankName { get; set; }
 
-        [Required, StringLength(20), Display(Name = "Branch code")]
+        [Required]
+        [RegularExpression(
+            @"^[0-9]{1,6}$",
+            ErrorMessage = "Branch code must contain 1 to 6 digits with no spaces.")]
+        [Display(Name = "Branch code")]
         public string? BranchCode { get; set; }
 
-        [Required, StringLength(50), Display(Name = "Account number")]
+        [Required]
+        [RegularExpression(
+            @"^\d{8,10}$",
+            ErrorMessage = "Account number must contain 8 to 10 digits with no spaces.")]
+        [Display(Name = "Account number")]
         public string? AccountNumber { get; set; }
 
         [Required, StringLength(200), Display(Name = "Account holder name")]
         public string? AccountHolderName { get; set; }
 
-        [Required, StringLength(50), Display(Name = "Type of account")]
+        [Required, Display(Name = "Account type")]
+        [AllowedValues(TutorAccountTypes.Current, TutorAccountTypes.Savings, TutorAccountTypes.Transmission,
+            ErrorMessage = "Select a valid account type.")]
         public string? AccountType { get; set; }
 
         [StringLength(200), Display(Name = "Electronic signature")]

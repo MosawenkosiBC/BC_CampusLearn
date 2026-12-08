@@ -135,6 +135,14 @@
             !/^[+\d][\d\s()-]{6,31}$/.test(value)) {
             return setError(field, 'Enter a valid phone number.');
         }
+        if (field.hasAttribute('data-branch-code') &&
+            (field.value.length > 6 || /[^0-9]/.test(field.value))) {
+            return setError(field, 'Branch code must contain 1 to 6 digits with no spaces.');
+        }
+        if (value && field.hasAttribute('data-account-number') &&
+            !/^\d{8,10}$/.test(value)) {
+            return setError(field, 'Account number must contain 8 to 10 digits with no spaces.');
+        }
         if (value && field.hasAttribute('data-date')) {
             const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
             if (!match) return setError(field, 'Enter the date as dd/mm/yyyy.');
@@ -152,10 +160,10 @@
     };
 
     const fields = [...form.querySelectorAll(
-        '[data-required], [data-completion-required], [data-email], [data-phone], [data-date]')];
+        '[data-required], [data-completion-required], [data-email], [data-phone], [data-date], [data-account-number]')];
 
     fields.forEach((field) => {
-        const eventName = field.type === 'checkbox' ? 'change' : 'blur';
+        const eventName = field.type === 'checkbox' || field.tagName === 'SELECT' ? 'change' : 'blur';
         field.addEventListener(eventName, () => validate(field, false));
         field.addEventListener('input', () => {
             if (field.hasAttribute('data-date')) {

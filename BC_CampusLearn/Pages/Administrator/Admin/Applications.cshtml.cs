@@ -3,6 +3,7 @@ using BC_CampusLearn.Data;
 using BC_CampusLearn.Models.Entities;
 using BC_CampusLearn.Models.ViewModels;
 using BC_CampusLearn.Services.Notifications;
+using BC_CampusLearn.Services.Applications;
 using BC_CampusLearn.Services.Tutors;
 using BC_CampusLearn.Services.Students;
 using BC_CampusLearn.Services.Teams;
@@ -308,6 +309,33 @@ public class ApplicationsModel : ManualTutorPageModel
         {
             await LoadManualTutorOptionsAsync(cancellationToken);
         }
+    }
+
+    public async Task<IActionResult> OnGetExportAsync(
+        CancellationToken cancellationToken)
+    {
+        NormalizeStage();
+        if (Stage is not ("shortlist" or "interview"))
+        {
+            return BadRequest();
+        }
+
+        await OnGetAsync(cancellationToken);
+        var rows = Candidates.Select(candidate => new TutorApplicationExportRow(
+            candidate.DisplayName,
+            candidate.ProgrammeName,
+            candidate.OverallAverage,
+            candidate.YearOfStudy,
+            string.Join(", ", candidate.Modules.Select(module => module.Code)),
+            null,
+            Stage == "interview"
+                ? candidate.InterviewNotes
+                : candidate.InterviewPreparationNotes)).ToList();
+        string fileName = $"tutor-applications-{Stage}-{DateTime.UtcNow:yyyy-MM-dd}.xlsx";
+        return File(
+            ApplicationWorkbook.CreateTutorApplications(Stage, rows),
+            ApplicationWorkbook.ContentType,
+            fileName);
     }
 
     public async Task<IActionResult> OnPostRejectSelectedAsync(

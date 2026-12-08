@@ -57,6 +57,7 @@
 .required-label::after { color: #c40000; content: " *"; font-weight: 700; }
 
 .form-field input,
+.form-field select,
 .form-field textarea {
     background: #f7f7f8;
     border: 1px solid transparent;
@@ -71,9 +72,9 @@
 }
 
 .form-field textarea { min-height: 92px; resize: vertical; }
-.form-field input:hover, .form-field textarea:hover { background: #f3f3f4; }
-.form-field input:focus, .form-field textarea:focus { background: #fff; border-color: #c8c8cb; box-shadow: 0 0 0 3px rgba(90, 90, 95, .1); outline: 0; }
-.form-field input.is-invalid, .form-field textarea.is-invalid { background: #fff; border-color: #c40000; box-shadow: 0 0 0 3px rgba(196, 0, 0, .08); }
+.form-field :is(input, select, textarea):hover { background: #f3f3f4; }
+.form-field :is(input, select, textarea):focus { background: #fff; border-color: #c8c8cb; box-shadow: 0 0 0 3px rgba(90, 90, 95, .1); outline: 0; }
+.form-field :is(input, select, textarea).is-invalid { background: #fff; border-color: #c40000; box-shadow: 0 0 0 3px rgba(196, 0, 0, .08); }
 .form-field small { color: #6b6b6b; font-size: 12px; line-height: 1.4; margin-top: .35rem; }
 .form-field > span, .signature-panel > span { color: #c40000; font-size: 12px; line-height: 1.35; margin-top: .25rem; }
 

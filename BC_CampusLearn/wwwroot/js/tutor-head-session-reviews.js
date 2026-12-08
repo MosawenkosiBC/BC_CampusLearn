@@ -71,6 +71,11 @@
         window.bootstrap.Modal.getOrCreateInstance(performanceModal).show();
     }
 
+    const reviewAlertModal = document.getElementById("review-alert-settings-modal");
+    if (reviewAlertModal?.dataset.open === "true" && window.bootstrap?.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(reviewAlertModal).show();
+    }
+
     const modalElement = document.getElementById("gemini-key-modal");
     if (!modalElement) return;
 
