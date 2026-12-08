@@ -418,6 +418,62 @@ document.addEventListener("DOMContentLoaded", () => {
         ? Array.from(moduleSelector.querySelectorAll("option[data-request-type]"))
         : [];
 
+    const discardDialog = modalElement.querySelector("[data-module-discard-dialog]");
+    const requestForm = modalElement.querySelector("form");
+    const requestReason = modalElement.querySelector("[name='ModuleRequestInput.Reason']");
+    let discardConfirmed = false;
+    let focusBeforeDiscard = null;
+
+    modalElement.addEventListener("hide.bs.modal", (event) => {
+        if (discardConfirmed || !discardDialog) {
+            return;
+        }
+
+        const hasDraft = sourceOptions.some((option) => option.selected) ||
+            Boolean(requestReason?.value.trim());
+        if (!hasDraft) {
+            return;
+        }
+
+        event.preventDefault();
+        if (!discardDialog.open) {
+            focusBeforeDiscard = document.activeElement;
+            discardDialog.showModal();
+        }
+    });
+
+    discardDialog?.querySelector("[data-module-continue]")?.addEventListener("click", () => {
+        discardDialog.close();
+    });
+    discardDialog?.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            event.stopPropagation();
+        }
+    });
+    discardDialog?.addEventListener("close", () => {
+        if (!discardConfirmed) {
+            focusBeforeDiscard?.focus();
+        }
+    });
+    discardDialog?.querySelector("[data-module-discard]")?.addEventListener("click", () => {
+        discardConfirmed = true;
+        discardDialog.close();
+        requestForm?.reset();
+        sourceOptions.forEach((option) => { option.selected = false; });
+        if (requestReason) {
+            requestReason.value = "";
+        }
+        if (moduleSearch) {
+            moduleSearch.value = "";
+        }
+        updateSelectedChangeType();
+        refreshModuleOptions();
+        window.bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+    });
+    modalElement.addEventListener("hidden.bs.modal", () => {
+        discardConfirmed = false;
+    });
+
     const closeChangeTypeMenu = () => {
         if (!changeTypeMenu || !changeTypeToggle) {
             return;
@@ -459,6 +515,30 @@ document.addEventListener("DOMContentLoaded", () => {
         moduleMenu.hidden = false;
         moduleToggle.setAttribute("aria-expanded", "true");
         moduleSearch?.focus();
+    };
+
+    const updateSelectedModuleScroll = () => {
+        if (!selectedModuleChips) {
+            return;
+        }
+
+        const modules = Array.from(selectedModuleChips.children);
+        const columns = window.matchMedia("(min-width: 992px)").matches ? 2 : 1;
+        const visibleModules = modules.slice(0, columns * 4);
+        const gap = Number.parseFloat(getComputedStyle(selectedModuleChips).rowGap) || 0;
+        let height = 0;
+
+        for (let index = 0; index < visibleModules.length; index += columns) {
+            const row = visibleModules.slice(index, index + columns);
+            height += Math.max(...row.map((module) => module.getBoundingClientRect().height));
+            if (index > 0) {
+                height += gap;
+            }
+        }
+
+        selectedModuleChips.style.maxHeight = modules.length > columns * 4
+            ? `${height}px`
+            : "";
     };
 
     const updateSelectedModuleLabel = () => {
@@ -526,6 +606,7 @@ document.addEventListener("DOMContentLoaded", () => {
             selectedModule.append(copy, removeButton);
             selectedModuleChips.append(selectedModule);
         });
+        updateSelectedModuleScroll();
     };
 
     const refreshModuleOptions = () => {
@@ -543,7 +624,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const matches = sourceOptions.filter((option) =>
             option.dataset.requestType === selectedType &&
-            option.textContent.toLocaleLowerCase().includes(searchTerm));
+            [option.dataset.moduleCode, option.dataset.moduleName, option.textContent]
+                .some((value) => value?.toLocaleLowerCase().includes(searchTerm)));
 
         moduleOptions.replaceChildren();
 
@@ -632,6 +714,8 @@ document.addEventListener("DOMContentLoaded", () => {
         closeModuleMenu();
         closeChangeTypeMenu();
     });
+    modalElement.addEventListener("shown.bs.modal", updateSelectedModuleScroll);
+    window.addEventListener("resize", updateSelectedModuleScroll);
     updateSelectedChangeType();
     refreshModuleOptions();
 

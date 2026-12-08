@@ -659,6 +659,73 @@ a.tutor-profile-nav-link:focus-visible {
     padding: 2rem;
 }
 
+.tutor-modules-card-header {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+}
+
+.tutor-modules-card-header h3,
+.tutor-modules-requests h3 {
+    color: #20242a;
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0 0 0.4rem;
+}
+
+.tutor-modules-card-header p,
+.tutor-modules-requests > p,
+.tutor-module-history-help {
+    color: #68707a;
+    font-size: 1rem;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.tutor-modules-card-header .tutor-modal-primary {
+    font-size: 1rem;
+    min-height: 44px;
+}
+
+.tutor-module-history-help {
+    margin-top: 0.75rem;
+}
+
+.tutor-approved-modules {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tutor-approved-modules li {
+    border-radius: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow-wrap: anywhere;
+}
+
+.tutor-modules-requests {
+    margin-top: 1.5rem;
+}
+
+.tutor-modules-panel .tutor-profile-empty-value {
+    border-radius: 0.35rem;
+    margin: 0.75rem 0 0;
+}
+
+@media (max-width: 767.98px) {
+    .tutor-approved-modules {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .tutor-personal-details-grid {
     display: grid;
     gap: 1.5rem 3rem;
@@ -1223,6 +1290,9 @@ a.tutor-profile-nav-link:focus-visible {
 .tutor-selected-module-chips {
     display: grid;
     gap: 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
 }
 
 .tutor-selected-module {
@@ -1357,6 +1427,79 @@ html.senior-application-modal-open body {
 .tutor-account-modal .modal-footer {
     border-top-color: #eceef1;
     padding: 0.9rem 1.5rem 1.2rem;
+}
+
+.tutor-module-discard-dialog {
+    background: #fff;
+    border: 1px solid #dfe2e6;
+    border-radius: 0.65rem;
+    box-shadow: 0 1rem 3rem rgba(24, 27, 32, 0.2);
+    color: #303640;
+    max-width: 28rem;
+    padding: 1.5rem;
+    width: calc(100% - 2rem);
+}
+
+.tutor-module-discard-dialog::backdrop {
+    background: rgba(24, 27, 32, 0.35);
+}
+
+.tutor-module-discard-dialog h2 {
+    color: #181b20;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0 0 0.65rem;
+}
+
+.tutor-module-discard-dialog p {
+    font-size: 1rem;
+    line-height: 1.5;
+    margin: 0 0 1.25rem;
+}
+
+.tutor-module-discard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    justify-content: flex-end;
+}
+
+#module-change-modal .tutor-module-request-reason {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: 100%;
+    max-width: none;
+}
+
+#module-change-modal .tutor-module-request-reason textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    min-height: 6rem;
+}
+
+@media (min-width: 992px) {
+    #module-change-modal .modal-dialog {
+        max-width: 900px;
+        width: calc(100% - 3rem);
+    }
+
+    #module-change-modal .modal-body {
+        align-items: start;
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    }
+
+    #module-change-modal .tutor-profile-validation {
+        grid-column: 1 / -1;
+    }
+
+    #module-change-modal .tutor-profile-field {
+        min-width: 0;
+    }
+
+    #module-change-modal .tutor-selected-module-chips {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .tutor-renewal-intro {

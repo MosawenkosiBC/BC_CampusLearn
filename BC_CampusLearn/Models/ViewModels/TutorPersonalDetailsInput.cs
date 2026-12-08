@@ -38,6 +38,7 @@ public class TutorModuleOptionViewModel
 
 public class TutorPendingModuleRequestViewModel
 {
+    public string ModuleCode { get; set; } = string.Empty;
     public string ModuleName { get; set; } = string.Empty;
     public TutorModuleChangeRequestType RequestType { get; set; }
 }

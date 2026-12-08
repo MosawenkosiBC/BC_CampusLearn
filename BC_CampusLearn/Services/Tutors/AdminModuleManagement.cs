@@ -38,7 +38,7 @@ public class AdminModuleManagement(ApplicationDbContext context)
             RecipientBcUserId = tutor.BcUserId,
             Title = "Module assignment update",
             Message = $"{module.ModuleCode} — {module.ModuleName}: {message}",
-            LinkUrl = "/Tutors/Profile",
+            LinkUrl = "/Tutors/Profile?Tab=modules",
             CreatedAt = DateTimeOffset.UtcNow
         });
     }
@@ -80,7 +80,7 @@ public class AdminModuleManagement(ApplicationDbContext context)
             RecipientBcUserId = tutor.BcUserId,
             Title = "Module assignment update",
             Message = message.ToString(),
-            LinkUrl = "/Tutors/Profile",
+            LinkUrl = "/Tutors/Profile?Tab=modules",
             CreatedAt = DateTimeOffset.UtcNow
         });
     }

@@ -879,6 +879,7 @@
             ".pdf",
             ".doc",
             ".docx",
+            ".csv",
             ".png",
             ".jpg",
             ".jpeg"
@@ -976,7 +977,7 @@
 
             if (!allowedExtensions.includes(extension)) {
                 setDocumentFeedback(
-                    "Use a PDF, Word document, PNG, or JPG file.",
+                    "Use a PDF, Word document, CSV, PNG, or JPG file.",
                     true);
                 if (focusAfter) {
                     input.focus();

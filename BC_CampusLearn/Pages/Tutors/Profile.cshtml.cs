@@ -61,6 +61,11 @@ public class ProfileModel : PageModel
 
     public bool OpenModuleRequestModal { get; private set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? Tab { get; set; }
+
+    public bool IsModulesTab => string.Equals(Tab, "modules", StringComparison.OrdinalIgnoreCase);
+
     public IReadOnlyList<TutorModuleOptionViewModel> ModulesAllowedToTutor { get; private set; }
         = Array.Empty<TutorModuleOptionViewModel>();
 
@@ -121,6 +126,7 @@ public class ProfileModel : PageModel
     private async Task<IActionResult> RequestModuleChangeCoreAsync(CancellationToken cancellationToken)
     {
         RemoveModelStateEntriesExcept(nameof(ModuleRequestInput));
+        Tab = "modules";
         OpenModuleRequestModal = true;
 
         await using var requestTransaction = _context.Database.IsRelational()
@@ -270,7 +276,7 @@ public class ProfileModel : PageModel
         TempData["ModuleRequestSaved"] = true;
         if (requestTransaction is not null)
             await requestTransaction.CommitAsync(cancellationToken);
-        return RedirectToPage();
+        return RedirectToPage(new { Tab = "modules" });
     }
 
     public async Task<IActionResult> OnPostUploadProfileImageAsync(
@@ -456,7 +462,9 @@ public class ProfileModel : PageModel
         return !string.IsNullOrWhiteSpace(returnPage) &&
             Url.IsLocalUrl(returnPage)
                 ? LocalRedirect(returnPage)
-                : RedirectToPage();
+                : IsModulesTab
+                    ? RedirectToPage(new { Tab = "modules" })
+                    : RedirectToPage();
     }
 
     private async Task<IActionResult> ReloadPageAsync(
@@ -548,6 +556,7 @@ public class ProfileModel : PageModel
             .OrderByDescending(request => request.SubmittedAt)
             .Select(request => new TutorPendingModuleRequestViewModel
             {
+                ModuleCode = request.ProgrammeModule.ModuleCode,
                 ModuleName = request.ProgrammeModule.ModuleName,
                 RequestType = request.RequestType
             })

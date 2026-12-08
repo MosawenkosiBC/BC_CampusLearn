@@ -21,6 +21,7 @@ public class BookingService : IBookingService
             ".pdf",
             ".doc",
             ".docx",
+            ".csv",
             ".png",
             ".jpg",
             ".jpeg"
@@ -688,7 +689,7 @@ public class BookingService : IBookingService
                 originalFileName.Length > 255 ||
                 !AllowedDocumentExtensions.Contains(extension))
             {
-                return "Documents must be PDF, Word, PNG, or JPG files.";
+                return "Documents must be PDF, Word, CSV, PNG, or JPG files.";
             }
 
             if (document.Length <= 0 ||

@@ -31,7 +31,8 @@ public class TutorProfileModuleChangeTests
 
         IActionResult result = await page.OnPostRequestModuleChangeAsync(default);
 
-        Assert.IsType<RedirectToPageResult>(result);
+        var redirect = Assert.IsType<RedirectToPageResult>(result);
+        Assert.Equal("modules", redirect.RouteValues!["Tab"]);
         TutorModuleChangeRequest[] requests = await context.TutorModuleChangeRequests
             .OrderBy(request => request.ProgrammeModuleId)
             .ToArrayAsync();
@@ -129,6 +130,8 @@ public class TutorProfileModuleChangeTests
         if (unknownModule)
         {
             Assert.IsType<PageResult>(result);
+            Assert.True(page.IsModulesTab);
+            Assert.True(page.OpenModuleRequestModal);
             Assert.False(page.ModelState.IsValid);
             Assert.Empty(await context.TutorModuleChangeRequests.ToListAsync());
         }
@@ -141,6 +144,57 @@ public class TutorProfileModuleChangeTests
                 .Select(request => request.ProgrammeModuleId).ToArrayAsync();
             Assert.Equal([1, 3], requestedModuleIds);
         }
+    }
+
+    [Fact]
+    public async Task ModulesTabKeepsApprovedModulesSeparateFromPendingRequestsAndHistory()
+    {
+        await using ApplicationDbContext context = await CreateContextAsync();
+        context.TutorCourseModules.Add(new TutorCourseModule
+        {
+            TutorId = 1, ProgrammeModuleId = 1, IsActive = true
+        });
+        context.TutorModuleChangeRequests.AddRange(
+            new TutorModuleChangeRequest
+            {
+                TutorId = 1, ProgrammeModuleId = 2,
+                RequestType = TutorModuleChangeRequestType.Add,
+                Status = TutorAccountRequestStatus.Pending
+            },
+            new TutorModuleChangeRequest
+            {
+                TutorId = 1, ProgrammeModuleId = 1,
+                RequestType = TutorModuleChangeRequestType.Remove,
+                Status = TutorAccountRequestStatus.Declined,
+                ReviewNote = "Resolve your sessions first.",
+                ReviewedAt = DateTime.UtcNow
+            });
+        await context.SaveChangesAsync();
+        ProfileModel page = SetupPage(context);
+        page.Tab = "modules";
+
+        Assert.IsType<PageResult>(await page.OnGetAsync(default));
+
+        Assert.True(page.IsModulesTab);
+        Assert.Equal("PRG101", Assert.Single(page.ModulesAllowedToTutor).ModuleCode);
+        Assert.Equal("DBS201", Assert.Single(page.PendingModuleRequests).ModuleCode);
+        Assert.Equal("Resolve your sessions first.", Assert.Single(page.ReviewedModuleRequests).ReviewNote);
+        Assert.False(page.OpenModuleRequestModal);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("modules", true)]
+    [InlineData("Modules", true)]
+    [InlineData("unknown", false)]
+    public void ModulesTabOnlyActivatesForModules(string? tab, bool expected)
+    {
+        using var context = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        ProfileModel page = SetupPage(context);
+        page.Tab = tab;
+
+        Assert.Equal(expected, page.IsModulesTab);
     }
 
     private static ProfileModel SetupPage(ApplicationDbContext context)

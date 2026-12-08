@@ -140,7 +140,8 @@
             breadcrumbs.Add(("Manage Resources", null));
             break;
         case "/Tutors/Profile":
-            breadcrumbs.Add(("Personal Details", null));
+            breadcrumbs.Add((string.Equals(Context.Request.Query["Tab"].ToString(), "modules", StringComparison.OrdinalIgnoreCase)
+                ? "Modules" : "Personal Details", null));
             break;
         case "/Tutors/PublicProfile":
             breadcrumbs.Add(("Personal Details", "/Tutors/Profile"));

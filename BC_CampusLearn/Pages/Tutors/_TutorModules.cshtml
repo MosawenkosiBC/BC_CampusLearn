@@ -1,0 +1,94 @@
+@model BC_CampusLearn.Pages.Tutors.ProfileModel
+@using BC_CampusLearn.Models.Entities
+
+<div class="tutor-personal-details tutor-modules-panel">
+    <h2>Modules</h2>
+    <section class="tutor-personal-details-card tutor-modules-card" aria-labelledby="tutor-modules-title">
+        <header class="tutor-modules-card-header">
+            <div>
+                <h3 id="tutor-modules-title">Your tutoring modules</h3>
+                <p>These are the modules you are currently approved to tutor.</p>
+            </div>
+            <button type="button" class="tutor-modal-primary"
+                    data-bs-toggle="modal" data-bs-target="#module-change-modal">
+                Request module changes
+            </button>
+        </header>
+        @if (Model.ModulesAllowedToTutor.Count == 0)
+        {
+            <p class="tutor-profile-empty-value">You don't have any approved tutoring modules yet.</p>
+        }
+        else
+        {
+            <ul class="tutor-approved-modules" aria-label="Approved tutoring modules">
+                @foreach (var module in Model.ModulesAllowedToTutor)
+                {
+                    <li class="tutor-profile-module">
+                        <strong>@module.ModuleCode</strong>
+                        <span>@module.ModuleName</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="tutor-modules-requests" aria-labelledby="tutor-pending-modules-title">
+        <h3 id="tutor-pending-modules-title">Pending requests <span>(@Model.PendingModuleRequests.Count)</span></h3>
+        <p>Your approved modules stay the same until a request is approved.</p>
+        @if (Model.PendingModuleRequests.Count == 0)
+        {
+            <p class="tutor-profile-empty-value">You have no pending module requests.</p>
+        }
+        else
+        {
+            <div class="tutor-module-decision-list">
+                @foreach (var request in Model.PendingModuleRequests)
+                {
+                    <article class="tutor-module-decision tutor-module-decision--pending">
+                        <div class="tutor-module-decision-heading">
+                            <div>
+                                <strong>@(request.RequestType == TutorModuleChangeRequestType.Add ? "Add module" : "Remove module") · @request.ModuleCode</strong>
+                                <span>@request.ModuleName</span>
+                            </div>
+                            <span>Pending</span>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <details class="tutor-module-decisions">
+        <summary><span>Request history</span><span>@Model.ReviewedModuleRequests.Count</span></summary>
+        @if (Model.ReviewedModuleRequests.Count == 0)
+        {
+            <p class="tutor-profile-empty-value">You have no reviewed module requests yet.</p>
+        }
+        else
+        {
+            <p class="tutor-module-history-help">Your 10 most recent reviewed requests.</p>
+            <div class="tutor-module-decision-list">
+                @foreach (var request in Model.ReviewedModuleRequests)
+                {
+                    <article class="tutor-module-decision tutor-module-decision--@request.Status.ToString().ToLowerInvariant()">
+                        <div class="tutor-module-decision-heading">
+                            <div>
+                                <strong>@request.RequestType @request.ProgrammeModule.ModuleCode</strong>
+                                <span>@request.ProgrammeModule.ModuleName</span>
+                            </div>
+                            <span>@request.Status</span>
+                        </div>
+                        <time>@request.ReviewedAt?.ToLocalTime().ToString("dd MMM yyyy")</time>
+                        @if (!string.IsNullOrWhiteSpace(request.ReviewNote))
+                        {
+                            <div class="tutor-module-decision-note">
+                                <strong>Review note</strong>
+                                <p>@request.ReviewNote</p>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </details>
+</div>
