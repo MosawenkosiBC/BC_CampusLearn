@@ -2,6 +2,7 @@ using BC_CampusLearn.Data;
 using BC_CampusLearn.Authentication;
 using BC_CampusLearn.Models.Entities;
 using BC_CampusLearn.Services.Students;
+using BC_CampusLearn.Services.Applications;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -64,6 +65,42 @@ public class IndexModel(
         await LoadTutorsAsync(cancellationToken);
     }
 
+    public async Task<IActionResult> OnGetExportSeniorApplicationsAsync(
+        CancellationToken cancellationToken)
+    {
+        IQueryable<SeniorTutorApplication> query = SeniorApplicationQuery();
+        List<SeniorTutorApplication> applications = await query
+            .Include(application => application.Tutor)
+                .ThenInclude(tutor => tutor.BcUser)
+            .Include(application => application.Tutor)
+                .ThenInclude(tutor => tutor.Programme)
+            .OrderBy(application => application.Status)
+            .ThenByDescending(application => application.SubmittedAt)
+            .ThenByDescending(application => application.SeniorTutorApplicationId)
+            .ToListAsync(cancellationToken);
+
+        var rows = applications.Select(application =>
+            new SeniorTutorApplicationExportRow(
+                string.IsNullOrWhiteSpace(application.Tutor.BcUser.DisplayName)
+                    ? application.Tutor.BcUser.PersonnelNumber ?? string.Empty
+                    : application.Tutor.BcUser.DisplayName,
+                application.Tutor.Programme.Name,
+                application.AcademicAverage,
+                application.Tutor.YearOfStudy,
+                application.Status switch
+                {
+                    TutorAccountRequestStatus.Approved => "Yes",
+                    TutorAccountRequestStatus.Declined => "No",
+                    _ => null
+                },
+                application.ReviewNote)).ToList();
+
+        return File(
+            ApplicationWorkbook.CreateSeniorTutorApplications(rows),
+            ApplicationWorkbook.ContentType,
+            $"senior-tutor-applications-{DateTime.UtcNow:yyyy-MM-dd}.xlsx");
+    }
+
     private async Task LoadTutorsAsync(CancellationToken cancellationToken)
     {
         if (CanAddTutor)
@@ -113,6 +150,29 @@ public class IndexModel(
     private async Task LoadSeniorTutorApplicationsAsync(
         CancellationToken cancellationToken)
     {
+        IQueryable<SeniorTutorApplication> query = SeniorApplicationQuery();
+
+        TotalApplications = await query.CountAsync(cancellationToken);
+        ApplicationPages = Math.Max(
+            1,
+            (int)Math.Ceiling(TotalApplications / (double)ApplicationPageSize));
+        ApplicationPage = Math.Clamp(ApplicationPage, 1, ApplicationPages);
+
+        SeniorTutorApplications = await query
+            .Include(application => application.Tutor)
+                .ThenInclude(tutor => tutor.BcUser)
+            .Include(application => application.Tutor)
+                .ThenInclude(tutor => tutor.Programme)
+            .OrderBy(application => application.Status)
+            .ThenByDescending(application => application.SubmittedAt)
+            .ThenByDescending(application => application.SeniorTutorApplicationId)
+            .Skip((ApplicationPage - 1) * ApplicationPageSize)
+            .Take(ApplicationPageSize)
+            .ToListAsync(cancellationToken);
+    }
+
+    private IQueryable<SeniorTutorApplication> SeniorApplicationQuery()
+    {
         IQueryable<SeniorTutorApplication> query = Context.SeniorTutorApplications
             .AsNoTracking()
             .Where(application =>
@@ -159,23 +219,6 @@ public class IndexModel(
             "all" => query,
             _ => query.Where(application => !application.IsArchived)
         };
-
-        TotalApplications = await query.CountAsync(cancellationToken);
-        ApplicationPages = Math.Max(
-            1,
-            (int)Math.Ceiling(TotalApplications / (double)ApplicationPageSize));
-        ApplicationPage = Math.Clamp(ApplicationPage, 1, ApplicationPages);
-
-        SeniorTutorApplications = await query
-            .Include(application => application.Tutor)
-                .ThenInclude(tutor => tutor.BcUser)
-            .Include(application => application.Tutor)
-                .ThenInclude(tutor => tutor.Programme)
-            .OrderBy(application => application.Status)
-            .ThenByDescending(application => application.SubmittedAt)
-            .ThenByDescending(application => application.SeniorTutorApplicationId)
-            .Skip((ApplicationPage - 1) * ApplicationPageSize)
-            .Take(ApplicationPageSize)
-            .ToListAsync(cancellationToken);
+        return query;
     }
 }

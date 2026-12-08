@@ -367,6 +367,20 @@
         </a>
     </nav>
 
+    @if (Model.Stage is "shortlist" or "interview")
+    {
+        <div class="application-export-actions">
+            <a asp-page-handler="Export"
+               asp-route-Stage="@Model.Stage"
+               asp-route-Search="@Model.Search"
+               asp-route-Sort="@Model.Sort"
+               asp-route-SortDirection="@Model.SortDirection"
+               class="application-export-link">
+                Export Excel
+            </a>
+        </div>
+    }
+
     @if (Model.Stage == "applications")
     {
         <div class="application-phase-actions">
