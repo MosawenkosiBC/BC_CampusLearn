@@ -163,7 +163,7 @@
         '[data-required], [data-completion-required], [data-email], [data-phone], [data-date], [data-account-number]')];
 
     fields.forEach((field) => {
-        const eventName = field.type === 'checkbox' ? 'change' : 'blur';
+        const eventName = field.type === 'checkbox' || field.tagName === 'SELECT' ? 'change' : 'blur';
         field.addEventListener(eventName, () => validate(field, false));
         field.addEventListener('input', () => {
             if (field.hasAttribute('data-date')) {

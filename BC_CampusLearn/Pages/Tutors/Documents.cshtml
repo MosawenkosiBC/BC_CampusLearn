@@ -78,7 +78,17 @@
                             <div class="form-field"><label asp-for="Input.BranchCode" class="required-label"></label><input asp-for="Input.BranchCode" inputmode="numeric" maxlength="6" data-required data-branch-code /><span asp-validation-for="Input.BranchCode"></span></div>
                             <div class="form-field"><label asp-for="Input.AccountNumber" class="required-label"></label><input asp-for="Input.AccountNumber" inputmode="numeric" minlength="8" maxlength="10" data-required data-account-number /><span asp-validation-for="Input.AccountNumber"></span></div>
                             <div class="form-field"><label asp-for="Input.AccountHolderName" class="required-label"></label><input asp-for="Input.AccountHolderName" data-required /><span asp-validation-for="Input.AccountHolderName"></span></div>
-                            <div class="form-field"><label asp-for="Input.AccountType" class="required-label"></label><input asp-for="Input.AccountType" data-required /><span asp-validation-for="Input.AccountType"></span></div>
+                            <div class="form-field">
+                                <label asp-for="Input.AccountType" class="required-label"></label>
+                                <select asp-for="Input.AccountType" required data-required>
+                                    <option value="">Select an account type</option>
+                                    @foreach (var option in Model.AccountTypeOptions)
+                                    {
+                                        <option value="@option.Value">@option.Label</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Input.AccountType"></span>
+                            </div>
                         </div>
                     </fieldset>
 

@@ -14,8 +14,12 @@ namespace BC_CampusLearn.Tests;
 
 public class TutorDocumentsTests
 {
-    [Fact]
-    public async Task GetPrefillsKnownTutorAndBankingInformation()
+    [Theory]
+    [InlineData("Cheque", "Current")]
+    [InlineData("Saving", "Savings")]
+    [InlineData("Transmission", "Transmission")]
+    [InlineData("Other", null)]
+    public async Task GetPrefillsKnownTutorAndBankingInformation(string savedAccountType, string? expectedAccountType)
     {
         await using ApplicationDbContext context = CreateContext();
         Tutor tutor = SeedTutor(context);
@@ -25,7 +29,7 @@ public class TutorDocumentsTests
             Tutor = tutor,
             AccountHolder = "Lebo Nkosi",
             RecipientAccountNumber = "1234567890",
-            AccountType = "Cheque",
+            AccountType = savedAccountType,
             BranchCode = "250655",
             BankName = "Example Bank"
         };
@@ -40,6 +44,7 @@ public class TutorDocumentsTests
         Assert.Equal("0821234567", page.Input.CellNumber);
         Assert.Equal("Example Bank", page.Input.BankName);
         Assert.Equal("250655", page.Input.BranchCode);
+        Assert.Equal(expectedAccountType, page.Input.AccountType);
     }
 
     [Fact]
@@ -184,6 +189,20 @@ public class TutorDocumentsTests
         Assert.Equal(expectedValid, Validator.TryValidateProperty(branchCode, validationContext, null));
     }
 
+    [Theory]
+    [InlineData("Current", true)]
+    [InlineData("Savings", true)]
+    [InlineData("Transmission", true)]
+    [InlineData("Other", false)]
+    [InlineData("", false)]
+    public void AccountTypeMustBeAnAvailableOption(string value, bool expectedValid)
+    {
+        var input = new DocumentsModel.PersonalInformationInput { AccountType = value };
+        var context = new ValidationContext(input) { MemberName = nameof(input.AccountType) };
+
+        Assert.Equal(expectedValid, Validator.TryValidateProperty(value, context, null));
+    }
+
     private static DocumentsModel.PersonalInformationInput CompleteInput() => new()
     {
         Surname = "Nkosi",
@@ -209,7 +228,7 @@ public class TutorDocumentsTests
         BranchCode = "250655",
         AccountNumber = "1234567890",
         AccountHolderName = "Lebo Nkosi",
-        AccountType = "Cheque",
+        AccountType = "Current",
         SignatureName = "Lebo Nkosi",
         SignatureDataUrl = "data:image/png;base64,iVBORw0KGgo=",
         SignatureConfirmed = true

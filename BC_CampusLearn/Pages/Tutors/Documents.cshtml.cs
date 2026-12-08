@@ -34,6 +34,13 @@ public class DocumentsModel : PageModel
     [BindProperty]
     public PersonalInformationInput Input { get; set; } = new();
 
+    public IReadOnlyList<(string Value, string Label)> AccountTypeOptions { get; } =
+    [
+        (TutorAccountTypes.Current, "Current / Cheque"),
+        (TutorAccountTypes.Savings, TutorAccountTypes.Savings),
+        (TutorAccountTypes.Transmission, TutorAccountTypes.Transmission)
+    ];
+
     public bool HasSavedInformation { get; private set; }
     public bool HasCompletedInformation { get; private set; }
 
@@ -168,7 +175,7 @@ public class DocumentsModel : PageModel
             BranchCode = banking?.BranchCode,
             AccountNumber = banking?.RecipientAccountNumber,
             AccountHolderName = banking?.AccountHolder,
-            AccountType = banking?.AccountType,
+            AccountType = TutorAccountTypes.Normalize(banking?.AccountType),
             SignatureName = info?.SignatureName,
             SignatureDataUrl = info?.SignatureImage is { Length: > 0 } signature
                 ? $"{PngDataUrlPrefix}{Convert.ToBase64String(signature)}"
@@ -443,7 +450,9 @@ public class DocumentsModel : PageModel
         [Required, StringLength(200), Display(Name = "Account holder name")]
         public string? AccountHolderName { get; set; }
 
-        [Required, StringLength(50), Display(Name = "Type of account")]
+        [Required, Display(Name = "Account type")]
+        [AllowedValues(TutorAccountTypes.Current, TutorAccountTypes.Savings, TutorAccountTypes.Transmission,
+            ErrorMessage = "Select a valid account type.")]
         public string? AccountType { get; set; }
 
         [StringLength(200), Display(Name = "Electronic signature")]
