@@ -2223,6 +2223,31 @@ namespace BC_CampusLearn.Migrations
                     b.ToTable("TutorDocuments", (string)null);
                 });
 
+            modelBuilder.Entity("BC_CampusLearn.Models.Entities.TutorHeadReviewAlertPreference", b =>
+                {
+                    b.Property<int>("BcUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Channel")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("DailySince")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Frequency")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("NextDigestDate")
+                        .IsConcurrencyToken()
+                        .HasColumnType("date");
+
+                    b.HasKey("BcUserId");
+
+                    b.ToTable("TutorHeadReviewAlertPreferences");
+                });
+
             modelBuilder.Entity("BC_CampusLearn.Models.Entities.TutorInterviewMeeting", b =>
                 {
                     b.Property<Guid>("TutorInterviewMeetingId")
@@ -3122,6 +3147,17 @@ namespace BC_CampusLearn.Migrations
                         .IsRequired();
 
                     b.Navigation("Tutor");
+                });
+
+            modelBuilder.Entity("BC_CampusLearn.Models.Entities.TutorHeadReviewAlertPreference", b =>
+                {
+                    b.HasOne("BC_CampusLearn.Models.Entities.BcUser", "User")
+                        .WithMany()
+                        .HasForeignKey("BcUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("BC_CampusLearn.Models.Entities.TutorModuleChangeRequest", b =>

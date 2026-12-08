@@ -69,16 +69,35 @@ public sealed class TutorHeadSessionReviewNotifier(
         string module = NotificationEmailQueue.FormatModule(
             details.ModuleCode,
             details.ModuleName);
+        int[] tutorHeadIds = tutorHeads.Select(user => user.BcUserId).ToArray();
+        var preferences = await context.TutorHeadReviewAlertPreferences.AsNoTracking()
+            .Where(item => tutorHeadIds.Contains(item.BcUserId))
+            .ToDictionaryAsync(item => item.BcUserId, cancellationToken);
         foreach (BcUser tutorHead in tutorHeads)
         {
-            context.UserNotifications.Add(new UserNotification
+            preferences.TryGetValue(tutorHead.BcUserId, out var preference);
+            if (preference?.Frequency == ReviewAlertFrequency.Daily)
             {
-                RecipientBcUserId = tutorHead.BcUserId,
-                Title = "Session ready for review",
-                Message = $"The student and tutor reviews for {module} are complete. The session is ready for your review.",
-                LinkUrl = $"/TutorHead/SessionDetails/{bookingId}",
-                CreatedAt = availableAt
-            });
+                continue;
+            }
+
+            if (preference?.Channel != ReviewAlertChannel.Email)
+            {
+                context.UserNotifications.Add(new UserNotification
+                {
+                    RecipientBcUserId = tutorHead.BcUserId,
+                    Title = "Session ready for review",
+                    Message = $"The student and tutor reviews for {module} are complete. The session is ready for your review.",
+                    LinkUrl = $"/TutorHead/SessionDetails/{bookingId}",
+                    CreatedAt = availableAt
+                });
+            }
+
+            if (preference?.Channel == ReviewAlertChannel.InApp)
+            {
+                continue;
+            }
+
             NotificationEmailQueue.Add(
                 context,
                 $"booking:{bookingId}:ready-for-tutor-head:{tutorHead.BcUserId}",

@@ -42,9 +42,15 @@
         <div class="tutor-head-heading-actions">
         <button type="button" class="tutor-head-performance-button"
                 data-bs-toggle="modal" data-bs-target="#tutor-performance-modal"
-                aria-controls="tutor-performance-modal" aria-label="View tutor performance">
+                aria-controls="tutor-performance-modal" aria-label="View tutor performance"
+                title="Tutor Performance">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h4v10m2 0V4h4v16m2 0v-7h4v7M2 20h20" /></svg>
-            <span>Tutor Performance</span>
+        </button>
+        <button type="button" class="tutor-head-performance-button"
+                data-bs-toggle="modal" data-bs-target="#review-alert-settings-modal"
+                aria-controls="review-alert-settings-modal" aria-label="Session review alert settings"
+                title="Session review alert settings">
+            <partial name="_SettingsIcon" />
         </button>
         <button type="button"
                 class="tutor-head-ai-helper"
@@ -61,6 +67,11 @@
         </button>
         </div>
     </header>
+
+    @if (Model.ReviewAlertMessage is { } reviewAlertMessage)
+    {
+        @await Html.PartialAsync("_CampusAlert", new CampusAlertViewModel(reviewAlertMessage))
+    }
 
     @if (!string.IsNullOrWhiteSpace(Model.GeminiKeyMessage))
     {
@@ -327,6 +338,73 @@
 </main>
 
 @section Modals {
+    <div class="modal fade review-alert-settings" id="review-alert-settings-modal" tabindex="-1"
+         aria-labelledby="review-alert-settings-title" aria-hidden="true"
+         data-open="@((Model.ReviewAlertError is not null).ToString().ToLowerInvariant())">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form class="modal-content" method="post" asp-page-handler="SaveReviewAlerts"
+                  asp-route-TutorFilter="@Model.TutorFilter" asp-route-StudentFilter="@Model.StudentFilter"
+                  asp-route-DateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")"
+                  asp-route-DateTo="@Model.DateTo?.ToString("yyyy-MM-dd")"
+                  asp-route-ReviewStatusFilter="@Model.ReviewStatusFilter">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="review-alert-settings-title">Session review alert settings</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @if (Model.ReviewAlertError is { } alertError)
+                    {
+                        <p class="text-danger" role="alert">@alertError</p>
+                    }
+                    <fieldset class="review-alert-group" aria-describedby="review-alert-delivery-help">
+                        <legend>Delivery channel</legend>
+                        <p id="review-alert-delivery-help">Choose where you receive session review alerts.</p>
+                        <div class="review-alert-toggles">
+                            <label>
+                                <input class="visually-hidden" type="radio" name="AlertChannel"
+                                       value="InApp" checked="@(Model.AlertChannel == ReviewAlertChannel.InApp)" />
+                                <span class="review-alert-switch-track" aria-hidden="true"></span>
+                                In-app only
+                            </label>
+                            <label>
+                                <input class="visually-hidden" type="radio" name="AlertChannel"
+                                       value="Both" checked="@(Model.AlertChannel == ReviewAlertChannel.Both)" />
+                                <span class="review-alert-switch-track" aria-hidden="true"></span>
+                                In-app + Outlook
+                            </label>
+                            <label>
+                                <input class="visually-hidden" type="radio" name="AlertChannel"
+                                       value="Email" checked="@(Model.AlertChannel == ReviewAlertChannel.Email)" />
+                                <span class="review-alert-switch-track" aria-hidden="true"></span>
+                                Outlook only
+                            </label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="review-alert-group">
+                        <legend>Frequency</legend>
+                        <div class="review-alert-toggles">
+                            <label>
+                                <input class="visually-hidden" type="radio" name="AlertFrequency"
+                                       value="PerSession" checked="@(Model.AlertFrequency == ReviewAlertFrequency.PerSession)" />
+                                <span class="review-alert-switch-track" aria-hidden="true"></span>
+                                Per session
+                            </label>
+                            <label>
+                                <input class="visually-hidden" type="radio" name="AlertFrequency"
+                                       value="Daily" checked="@(Model.AlertFrequency == ReviewAlertFrequency.Daily)" />
+                                <span class="review-alert-switch-track" aria-hidden="true"></span>
+                                Daily summary
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn review-alert-save">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="modal fade tutor-performance-modal" id="tutor-performance-modal" tabindex="-1"
          aria-labelledby="tutor-performance-title" aria-hidden="true"
          data-open="@Model.ShowPerformance.ToString().ToLowerInvariant()">
@@ -396,10 +474,10 @@
                                                 <div><strong>@tutor.DisplayName</strong>@if (!string.IsNullOrWhiteSpace(tutor.PersonnelNumber)) { <small>@tutor.PersonnelNumber</small> }</div>
                                             </div>
                                         </th>
-                                        <td><strong>@tutor.Completed</strong></td>
-                                        <td><span class="tutor-performance-outcome is-approved">@tutor.Approved</span></td>
-                                        <td><span class="tutor-performance-outcome is-rejected">@tutor.Rejected</span></td>
-                                        <td><span class="tutor-performance-outcome is-escalated">@tutor.Escalated</span></td>
+                                        <td class="tutor-performance-completed @(tutor.Completed == 0 ? "is-zero" : null)">@tutor.Completed</td>
+                                        <td class="@(tutor.Approved == 0 ? "is-zero" : null)">@tutor.Approved</td>
+                                        <td><span class="tutor-performance-outcome @(tutor.Rejected == 0 ? "is-zero" : "is-rejected")">@tutor.Rejected</span></td>
+                                        <td><span class="tutor-performance-outcome @(tutor.Escalated == 0 ? "is-zero" : "is-escalated")">@tutor.Escalated</span></td>
                                     </tr>
                                 }
                             </tbody>
@@ -409,7 +487,6 @@
                         </p>
                     </div>
                 </div>
-                <div class="modal-footer"><button type="button" class="btn btn-dark" data-bs-dismiss="modal">Done</button></div>
             </div>
         </div>
     </div>

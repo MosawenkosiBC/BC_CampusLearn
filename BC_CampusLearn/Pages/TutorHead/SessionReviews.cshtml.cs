@@ -2,6 +2,7 @@ using BC_CampusLearn.Data;
 using BC_CampusLearn.Authentication;
 using BC_CampusLearn.Models.Entities;
 using BC_CampusLearn.Services.Gemini;
+using BC_CampusLearn.Services.Notifications;
 using BC_CampusLearn.Services.Settings;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
@@ -50,6 +51,15 @@ public class SessionReviewsModel(
     [TempData]
     public string? GeminiKeyMessage { get; set; }
 
+    public ReviewAlertChannel AlertChannel { get; private set; }
+    public ReviewAlertFrequency AlertFrequency { get; private set; }
+
+    [TempData]
+    public string? ReviewAlertMessage { get; set; }
+
+    [TempData]
+    public string? ReviewAlertError { get; set; }
+
     public string? DateRangeError { get; private set; }
 
     public IReadOnlyList<SessionReviewListItem> Sessions { get; private set; }
@@ -91,6 +101,10 @@ public class SessionReviewsModel(
             if (user is not null)
             {
                 HasGeminiApiKey = user.EncryptedGeminiApiKey is not null;
+                var preference = await context.TutorHeadReviewAlertPreferences
+                    .AsNoTracking().SingleOrDefaultAsync(item => item.BcUserId == userId, cancellationToken);
+                AlertChannel = preference?.Channel ?? ReviewAlertChannel.Both;
+                AlertFrequency = preference?.Frequency ?? ReviewAlertFrequency.PerSession;
                 user.SessionReviewsLastViewedAt = currentUtc;
                 await context.SaveChangesAsync(cancellationToken);
             }
@@ -321,6 +335,72 @@ public class SessionReviewsModel(
                     parts[0][..1].ToUpperInvariant();
             }
         }
+    }
+
+    public async Task<IActionResult> OnPostSaveReviewAlertsAsync(
+        ReviewAlertChannel? alertChannel, ReviewAlertFrequency? alertFrequency,
+        CancellationToken cancellationToken)
+    {
+        if (currentUserService is not { IsAuthenticated: true })
+        {
+            return Forbid();
+        }
+
+        int userId = currentUserService.GetRequiredUser().BcUserId;
+        var user = await context.BcUsers.AsNoTracking().SingleOrDefaultAsync(
+            item => item.BcUserId == userId && item.Role == BcUserRole.HeadOfTutors &&
+                item.IsAdministrativeAccessActive, cancellationToken);
+        if (user is null)
+        {
+            return Forbid();
+        }
+
+        if (!alertChannel.HasValue || !Enum.IsDefined(alertChannel.Value) ||
+            !alertFrequency.HasValue || !Enum.IsDefined(alertFrequency.Value))
+        {
+            ReviewAlertError = "Choose a delivery channel and frequency.";
+        }
+        else if (alertChannel != ReviewAlertChannel.InApp &&
+            !NotificationEmailQueue.TryNormalizeEmail(user.Email, out _))
+        {
+            ReviewAlertError = "An email address is required to receive Outlook alerts.";
+        }
+        else
+        {
+            var preference = await context.TutorHeadReviewAlertPreferences
+                .SingleOrDefaultAsync(item => item.BcUserId == userId, cancellationToken);
+            if (preference is null)
+            {
+                preference = new TutorHeadReviewAlertPreference { BcUserId = userId };
+                context.TutorHeadReviewAlertPreferences.Add(preference);
+            }
+
+            if (alertFrequency == ReviewAlertFrequency.Daily && preference.Frequency != alertFrequency)
+            {
+                DateTimeOffset now = (timeProvider ?? TimeProvider.System).GetUtcNow();
+                preference.DailySince = now;
+                preference.NextDigestDate = DateOnly.FromDateTime(now.ToOffset(SouthAfricaOffset).DateTime);
+            }
+            else if (alertFrequency == ReviewAlertFrequency.PerSession)
+            {
+                preference.DailySince = null;
+                preference.NextDigestDate = null;
+            }
+
+            preference.Channel = alertChannel.Value;
+            preference.Frequency = alertFrequency.Value;
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+                ReviewAlertMessage = "Session review alert settings saved.";
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                ReviewAlertError = "Your alert settings changed while you were saving. Please try again.";
+            }
+        }
+
+        return RedirectToPage(new { TutorFilter, StudentFilter, DateFrom, DateTo, ReviewStatusFilter });
     }
 
     public async Task<IActionResult> OnPostSaveGeminiKeyAsync(

@@ -11,6 +11,8 @@ public static class NotificationEmailQueue
     private static readonly CultureInfo SouthAfricanEnglish =
         CultureInfo.GetCultureInfo("en-ZA");
 
+    internal static readonly TimeSpan SouthAfricaOffset = TimeSpan.FromHours(2);
+
     public static void Add(
         ApplicationDbContext context,
         string eventKey,
@@ -71,7 +73,7 @@ public static class NotificationEmailQueue
         });
     }
 
-    private static bool TryNormalizeEmail(string? recipientEmail, out string email)
+    internal static bool TryNormalizeEmail(string? recipientEmail, out string email)
     {
         email = recipientEmail?.Trim() ?? string.Empty;
         return MailAddress.TryCreate(email, out MailAddress? address) &&
@@ -101,7 +103,7 @@ public static class NotificationEmailQueue
                     : "Tutoring session";
 
     public static string FormatTime(DateTimeOffset value) =>
-        value.ToOffset(TimeSpan.FromHours(2)).ToString(
+        value.ToOffset(SouthAfricaOffset).ToString(
             "dddd, d MMMM yyyy 'at' HH:mm",
             SouthAfricanEnglish);
 
