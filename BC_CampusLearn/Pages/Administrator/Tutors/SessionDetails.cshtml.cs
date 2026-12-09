@@ -58,6 +58,9 @@ public class SessionDetailsModel(
     public bool IsAdmin =>
         currentUserService.GetRequiredUser().Role == BcUserRole.Admin;
 
+    public bool IsCounsellor =>
+        currentUserService.GetRequiredUser().Role == BcUserRole.Counsellor;
+
     public bool CanRecordAdminReview => IsAdmin && CanSubmitAdminReview(Session, TutorHeadReview);
 
     public bool CanRecordFinalValidity =>
@@ -388,7 +391,7 @@ public class SessionDetailsModel(
         int id,
         CancellationToken cancellationToken)
     {
-        if (!IsSuperAdmin)
+        if (!IsSuperAdmin && !IsAdmin)
         {
             return Forbid();
         }

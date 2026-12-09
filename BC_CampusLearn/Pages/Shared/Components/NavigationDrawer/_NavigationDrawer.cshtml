@@ -7,14 +7,14 @@
         ?? string.Empty;
 
     bool isHome = currentPage == "/Index";
-    bool isAdmin = User.IsInRole(nameof(BcUserRole.Admin)) ||
+    bool isAdmin = User.IsInRole(nameof(BcUserRole.Counsellor)) || User.IsInRole(nameof(BcUserRole.Admin)) ||
         User.IsInRole(nameof(BcUserRole.SuperAdmin)) ||
         User.IsInRole(nameof(BcUserRole.Dev));
     string dashboardPage = isAdmin
         ? "/Administrator/Admin/Dashboard"
         : "/Student/Dashboard";
     bool isDashboard = currentPage == dashboardPage;
-    bool canReviewApplications = User.IsInRole(nameof(BcUserRole.Admin)) ||
+    bool canReviewApplications = User.IsInRole(nameof(BcUserRole.Counsellor)) || User.IsInRole(nameof(BcUserRole.Admin)) ||
         User.IsInRole(nameof(BcUserRole.SuperAdmin));
     bool isApplications = currentPage.Equals(
         "/Administrator/Admin/Applications",

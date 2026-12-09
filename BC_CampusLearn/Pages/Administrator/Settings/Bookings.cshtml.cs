@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BC_CampusLearn.Pages.Administrator.Settings;
 
-[Authorize(Roles = nameof(BcUserRole.SuperAdmin))]
+[Authorize(Roles = BcUserRoleAccess.PlatformManagers)]
 public partial class BookingsModel(
     ApplicationDbContext context,
     ICurrentUserService currentUserService,

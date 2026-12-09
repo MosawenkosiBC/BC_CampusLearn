@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BC_CampusLearn.Pages.Administrator.Settings;
 
-[Authorize(Roles = nameof(BcUserRole.SuperAdmin))]
+[Authorize(Roles = BcUserRoleAccess.PlatformManagers)]
 public class AuditHistoryModel(ApplicationDbContext context) : PageModel
 {
     public IReadOnlyList<AuditRow> AuditRows { get; private set; } = [];

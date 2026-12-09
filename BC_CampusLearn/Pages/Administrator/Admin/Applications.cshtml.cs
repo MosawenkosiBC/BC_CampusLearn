@@ -16,12 +16,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BC_CampusLearn.Pages.Administrator.Admin;
 
-[Authorize(Roles = nameof(BcUserRole.Admin) + "," + nameof(BcUserRole.SuperAdmin))]
+[Authorize(Roles = BcUserRoleAccess.ApplicationReviewers)]
 public class ApplicationsModel : ManualTutorPageModel
 {
     public override bool CanAddTutor => _currentUserService is null ||
         (_currentUserService.IsAuthenticated &&
-         _currentUserService.GetRequiredUser().Role is BcUserRole.Admin or BcUserRole.SuperAdmin);
+         _currentUserService.GetRequiredUser().Role is BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin);
 
     protected override IActionResult RedirectAfterAddTutor() =>
         RedirectToPage(new { Stage = "placement" });
@@ -295,7 +295,7 @@ public class ApplicationsModel : ManualTutorPageModel
             SchedulingAdmin = _currentUserService?.GetRequiredUser();
             PanelDirectory = await _context.BcUsers.AsNoTracking()
                 .Where(u => u.IsAdministrativeAccessActive && u.Email != null &&
-                    (u.Role == BcUserRole.Admin || u.Role == BcUserRole.SuperAdmin))
+                    (u.Role == BcUserRole.Counsellor || u.Role == BcUserRole.Admin || u.Role == BcUserRole.SuperAdmin))
                 .OrderBy(u => u.DisplayName)
                 .Select(u => new InterviewPanelInput { Email = u.Email, Name = u.DisplayName }).ToListAsync(cancellationToken);
             int[] ids = Candidates.Select(c => c.TutorId).ToArray();

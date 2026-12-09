@@ -62,7 +62,7 @@
                                                 <button type="button" class="settings-access-menu-button"
                                                         data-bs-toggle="modal" data-bs-target="#access-role-modal"
                                                         data-user-id="@user.BcUserId" data-user-name="@user.DisplayName"
-                                                        data-user-role="@((int)user.Role)"
+                                                        data-user-role="@((int)user.Role)" data-user-rank="@BcUserRoleAccess.Rank(user.Role)"
                                                         data-demotion-role="@UsersAccessModel.RoleLabel(UsersAccessModel.DemotionRole(user.Role, user.IsTutor))"
                                                         aria-label="Manage access for @user.DisplayName" aria-controls="access-role-modal">
                                                     <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
@@ -107,6 +107,7 @@
                         <fieldset class="admin-filter-years">
                             <legend>Role</legend>
                             <label><input type="checkbox" name="Roles" value="HeadOfTutors" checked="@(Model.Roles.Contains(BcUserRole.HeadOfTutors))" /><span>Head of Tutors</span></label>
+                            <label><input type="checkbox" name="Roles" value="Counsellor" checked="@(Model.Roles.Contains(BcUserRole.Counsellor))" /><span>Counsellor</span></label>
                             <label><input type="checkbox" name="Roles" value="Admin" checked="@(Model.Roles.Contains(BcUserRole.Admin))" /><span>Admin</span></label>
                             <label><input type="checkbox" name="Roles" value="SuperAdmin" checked="@(Model.Roles.Contains(BcUserRole.SuperAdmin))" /><span>Super Admin</span></label>
                         </fieldset>
@@ -151,8 +152,9 @@
                             <div class="settings-field" data-access-promotion-field>
                                 <label for="access-promotion-role">Promote to</label>
                                 <select id="access-promotion-role" name="role">
-                                    <option value="@BcUserRole.Admin" data-rank="@((int)BcUserRole.Admin)">Admin</option>
-                                    <option value="@BcUserRole.SuperAdmin" data-rank="@((int)BcUserRole.SuperAdmin)">Super Admin</option>
+                                    <option value="@BcUserRole.Counsellor" data-rank="@BcUserRoleAccess.Rank(BcUserRole.Counsellor)">Counsellor</option>
+                                    <option value="@BcUserRole.Admin" data-rank="@BcUserRoleAccess.Rank(BcUserRole.Admin)">Admin</option>
+                                    <option value="@BcUserRole.SuperAdmin" data-rank="@BcUserRoleAccess.Rank(BcUserRole.SuperAdmin)">Super Admin</option>
                                 </select>
                             </div>
                             <div class="settings-field settings-access-action-reason">
@@ -198,7 +200,7 @@
                                         <text>@selected.DisplayName — Current role: @selected.Role. @(selected.HasAdministrativeAccess ? "Already has administrative access" + (selected.IsActive ? "." : " (inactive).") : "No administrative access assigned.")</text>
                                     }
                                 </p>
-                                <div class="settings-field settings-field--wide" data-access-grant-role hidden="@(Model.SelectedAccessUser?.Role == "Head of Tutors")"><label asp-for="Input.Role"></label><select asp-for="Input.Role"><option value="@BcUserRole.HeadOfTutors">Head of Tutors</option><option value="@BcUserRole.Admin">Admin</option><option value="@BcUserRole.SuperAdmin">Super Admin</option></select><span asp-validation-for="Input.Role"></span></div>
+                                <div class="settings-field settings-field--wide" data-access-grant-role hidden="@(Model.SelectedAccessUser?.Role == "Head of Tutors")"><label asp-for="Input.Role"></label><select asp-for="Input.Role"><option value="@BcUserRole.HeadOfTutors">Head of Tutors</option><option value="@BcUserRole.Counsellor">Counsellor</option><option value="@BcUserRole.Admin">Admin</option><option value="@BcUserRole.SuperAdmin">Super Admin</option></select><span asp-validation-for="Input.Role"></span></div>
                                 <div class="settings-field settings-field--wide"><label asp-for="Input.Reason"></label><input asp-for="Input.Reason" placeholder="Reason for this access change (optional)" /><span asp-validation-for="Input.Reason"></span></div>
                             </div>
                         </div>

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BC_CampusLearn.Pages.Administrator.Settings;
 
-[Authorize(Roles = nameof(BcUserRole.SuperAdmin))]
+[Authorize(Roles = BcUserRoleAccess.PlatformManagers)]
 public class UsersAccessModel(
     ApplicationDbContext context,
     ICurrentUserService currentUserService,
@@ -59,7 +59,7 @@ public class UsersAccessModel(
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
-        if (currentUserService.GetRequiredUser().Role != BcUserRole.SuperAdmin)
+        if (currentUserService.GetRequiredUser().Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin))
             return Forbid();
         await LoadAsync(cancellationToken);
         return Page();
@@ -69,7 +69,7 @@ public class UsersAccessModel(
         string? term, CancellationToken cancellationToken)
     {
         CurrentUser currentUser = currentUserService.GetRequiredUser();
-        if (currentUser.Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUser.Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
         string search = term?.Trim().ToLowerInvariant() ?? string.Empty;
         if (search.Length < 2 || search.Length > 320)
             return new JsonResult(Array.Empty<AccessUserMatch>());
@@ -95,12 +95,12 @@ public class UsersAccessModel(
         CancellationToken cancellationToken)
     {
         CurrentUser currentUser = currentUserService.GetRequiredUser();
-        if (currentUser.Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUser.Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
 
         Input.UserIdentifier = Input.UserIdentifier?.Trim() ?? string.Empty;
         Input.Reason = Input.Reason?.Trim() ?? string.Empty;
         if (Input.Role is not (BcUserRole.HeadOfTutors or
-            BcUserRole.Admin or BcUserRole.SuperAdmin))
+            BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin))
         {
             ModelState.AddModelError("Input.Role", "Choose an administrative role.");
         }
@@ -151,7 +151,7 @@ public class UsersAccessModel(
         if (target is null) return NotFound();
         if (target.Role == BcUserRole.Dev) return Forbid();
         if (target.Role == BcUserRole.HeadOfTutors && role != BcUserRole.HeadOfTutors)
-            return AccessError("Tutor Heads cannot be promoted to Admin or Super Admin.");
+            return AccessError("Tutor Heads cannot be promoted to Counsellor, Admin or Super Admin.");
         if (role == BcUserRole.HeadOfTutors && !IsApprovedTutor(target))
         {
             return AccessError("Head of Tutors can only be assigned to an active, approved tutor account.");
@@ -181,8 +181,8 @@ public class UsersAccessModel(
         if (target is null) return NotFound();
         if (target.Role == BcUserRole.Dev) return Forbid();
         if (target.Role == BcUserRole.HeadOfTutors)
-            return AccessError("Tutor Heads cannot be promoted to Admin or Super Admin.");
-        if (role <= target.Role) return AccessError("Choose a higher role to promote this user.");
+            return AccessError("Tutor Heads cannot be promoted to Counsellor, Admin or Super Admin.");
+        if (BcUserRoleAccess.Rank(role) <= BcUserRoleAccess.Rank(target.Role)) return AccessError("Choose a higher role to promote this user.");
         if (role == BcUserRole.HeadOfTutors && !IsApprovedTutor(target))
             return AccessError("Head of Tutors can only be assigned to an active, approved tutor account.");
 
@@ -265,7 +265,7 @@ public class UsersAccessModel(
 
     public async Task<IActionResult> OnPostRemoveSelectedAccessAsync(CancellationToken cancellationToken)
     {
-        if (currentUserService.GetRequiredUser().Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUserService.GetRequiredUser().Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
         if (!Input.UserId.HasValue)
             ModelState.AddModelError("Input.UserIdentifier", "Select a user before removing access.");
         if (!ModelState.IsValid)
@@ -317,7 +317,7 @@ public class UsersAccessModel(
     {
         CurrentUser currentUser = currentUserService.GetRequiredUser();
         CurrentUserId = currentUser.BcUserId;
-        CanManageAccess = currentUser.Role == BcUserRole.SuperAdmin;
+        CanManageAccess = currentUser.Role is BcUserRole.Admin or BcUserRole.SuperAdmin;
         if (populateInput) Input = new AccessInput();
         if (Input.UserId.HasValue)
         {
@@ -329,7 +329,7 @@ public class UsersAccessModel(
                     IsAdministrativeRole(selected.Role), selected.IsAdministrativeAccessActive);
         }
         IQueryable<BcUser> query = context.BcUsers.AsNoTracking()
-            .Where(user => user.Role == BcUserRole.HeadOfTutors ||
+            .Where(user => user.Role == BcUserRole.Counsellor || user.Role == BcUserRole.HeadOfTutors ||
                 user.Role == BcUserRole.Admin ||
                 user.Role == BcUserRole.SuperAdmin);
         TotalAccessUsers = await query.CountAsync(cancellationToken);
@@ -356,7 +356,7 @@ public class UsersAccessModel(
 
         FilteredAccessUsers = await query.CountAsync(cancellationToken);
         AccessUsers = await query
-            .OrderByDescending(user => user.Role)
+            .OrderByDescending(user => user.Role == BcUserRole.SuperAdmin ? 3 : user.Role == BcUserRole.Admin ? 2 : user.Role == BcUserRole.Counsellor ? 1 : 0)
             .ThenBy(user => user.DisplayName)
             .Select(user => new AccessUserRow(
                 user.BcUserId,
@@ -390,7 +390,7 @@ public class UsersAccessModel(
         }
         else if (target.Role == BcUserRole.HeadOfTutors && Input.Role != BcUserRole.HeadOfTutors)
         {
-            ModelState.AddModelError("Input.Role", "Tutor Heads cannot be promoted to Admin or Super Admin.");
+            ModelState.AddModelError("Input.Role", "Tutor Heads cannot be promoted to Counsellor, Admin or Super Admin.");
         }
         else if (Input.Role == BcUserRole.HeadOfTutors && !IsApprovedTutor(target))
         {
@@ -405,19 +405,19 @@ public class UsersAccessModel(
         int targetUserId,
         BcUserRole? role = null)
     {
-        if (currentUser.Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUser.Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
         if (currentUser.BcUserId == targetUserId)
         {
             return AccessError("You cannot change your own administrative access.");
         }
         if (role.HasValue && role is not (BcUserRole.HeadOfTutors or
-            BcUserRole.Admin or BcUserRole.SuperAdmin)) return BadRequest();
+            BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin)) return BadRequest();
         return null;
     }
 
     private void EnsureAdminProfile(BcUser target)
     {
-        if (target.Role is BcUserRole.Admin or BcUserRole.SuperAdmin &&
+        if (target.Role is BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin &&
             target.Admin is null)
         {
             target.Admin = new Models.Entities.Admin
@@ -461,11 +461,12 @@ public class UsersAccessModel(
         user.Tutor is { IsActive: true, Status: TutorStatus.Approved };
 
     private static bool IsAdministrativeRole(BcUserRole role) =>
-        role is BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.HeadOfTutors;
+        role is BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.HeadOfTutors;
 
     public static BcUserRole DemotionRole(BcUserRole role, bool isTutor) =>
         role == BcUserRole.SeniorTutor ? BcUserRole.Tutor :
         role == BcUserRole.SuperAdmin ? BcUserRole.Admin :
+        role == BcUserRole.Admin ? BcUserRole.Counsellor :
         isTutor ? BcUserRole.Tutor : BcUserRole.Student;
 
     private static string Enabled(bool value) => value ? "Enabled" : "Disabled";
@@ -487,7 +488,7 @@ public class UsersAccessModel(
         public string UserIdentifier { get; set; } = string.Empty;
 
         [Required]
-        public BcUserRole Role { get; set; } = BcUserRole.Admin;
+        public BcUserRole Role { get; set; } = BcUserRole.Counsellor;
 
         [StringLength(1000)]
         [Display(Name = "Reason (optional)")]

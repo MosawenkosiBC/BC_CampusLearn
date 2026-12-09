@@ -112,7 +112,7 @@
                     </select>
                 </label>
 
-                @if (Model.IsSuperAdmin && !Model.AwaitingTutorHead &&
+                @if (Model.CanViewFinalReviews && !Model.AwaitingTutorHead &&
                     Model.Stat is not ("pending-admin" or "pending-final" or "super-admin-approved" or "super-admin-rejected"))
                 {
                 <label class="session-filter-field">
@@ -167,7 +167,7 @@
                             <th scope="col">Session date</th>
                             <th scope="col" class="session-decision-column">Tutor Head decision</th>
                             <th scope="col">Admin Decision</th>
-                            @if (Model.IsSuperAdmin)
+                            @if (Model.CanViewFinalReviews)
                             {
                                 <th scope="col">Super Admin decision</th>
                             }
@@ -176,7 +176,7 @@
                     </thead>
                     <tbody id="admin-session-results" data-pagination-page-parameter="SessionPage">
                             <tr data-session-empty hidden="@(Model.FilteredSessionCount != 0)">
-                                <td colspan="@(Model.IsSuperAdmin ? 8 : 7)" class="completed-session-empty">
+                                <td colspan="@(Model.CanViewFinalReviews ? 8 : 7)" class="completed-session-empty">
                                     No completed sessions match the selected filters.
                                 </td>
                             </tr>
@@ -231,7 +231,7 @@
                                     <td>
                                         <span class="session-approval @session.AdminApprovalCssClass">@session.AdminApprovalLabel</span>
                                     </td>
-                                    @if (Model.IsSuperAdmin)
+                                    @if (Model.CanViewFinalReviews)
                                     {
                                         <td>
                                             <span class="session-approval @session.SuperAdminDecisionCssClass">

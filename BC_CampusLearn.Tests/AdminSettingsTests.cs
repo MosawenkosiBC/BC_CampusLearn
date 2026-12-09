@@ -49,18 +49,20 @@ public class AdminSettingsTests
         }
     }
 
-    [Fact]
-    public async Task SuperAdminCanSaveAndReloadSeparatePaymentAmounts()
+    [Theory]
+    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.SuperAdmin)]
+    public async Task SuperAdminCanSaveAndReloadSeparatePaymentAmounts(BcUserRole role)
     {
         await using ApplicationDbContext context = CreateContext();
-        AddBaseData(context, BcUserRole.SuperAdmin);
+        AddBaseData(context, role);
         await context.SaveChangesAsync();
-        var page = CreatePaymentPage(context, BcUserRole.SuperAdmin);
+        var page = CreatePaymentPage(context, role);
         page.Input = new() { TutorPaymentAmount = 125.50m, SeniorTutorPaymentAmount = 250.75m, TutorHeadPaymentAmount = 350m };
 
         Assert.IsType<RedirectToPageResult>(await page.OnPostAsync(CancellationToken.None));
         context.ChangeTracker.Clear();
-        var reloaded = CreatePaymentPage(context, BcUserRole.SuperAdmin);
+        var reloaded = CreatePaymentPage(context, role);
         Assert.IsType<Microsoft.AspNetCore.Mvc.RazorPages.PageResult>(
             await reloaded.OnGetAsync(CancellationToken.None));
         Assert.Equal(125.50m, reloaded.Input.TutorPaymentAmount);
@@ -78,7 +80,7 @@ public class AdminSettingsTests
     }
 
     [Theory]
-    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.Counsellor)]
     [InlineData(BcUserRole.Dev)]
     [InlineData(BcUserRole.HeadOfTutors)]
     public async Task PaymentSettingsRejectOtherRolesForReadsAndWrites(BcUserRole role)
@@ -555,7 +557,7 @@ public class AdminSettingsTests
     }
 
     [Fact]
-    public async Task OnlySuperAdminCanGrantAdministrativeAccess()
+    public async Task CounsellorCannotGrantAdministrativeAccess()
     {
         await using ApplicationDbContext context = CreateContext();
         AddBaseData(context, BcUserRole.Admin);
@@ -568,7 +570,7 @@ public class AdminSettingsTests
             CreatedAt = DateTime.UtcNow
         });
         await context.SaveChangesAsync();
-        UsersAccessModel page = CreateAccessPage(context, BcUserRole.Admin);
+        UsersAccessModel page = CreateAccessPage(context, BcUserRole.Counsellor);
         page.Input = new UsersAccessModel.AccessInput
         {
             UserIdentifier = "ST200",
@@ -584,11 +586,13 @@ public class AdminSettingsTests
             (await context.BcUsers.FindAsync(2))!.Role);
     }
 
-    [Fact]
-    public async Task SuperAdminCanGrantAccessToExistingUser()
+    [Theory]
+    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.SuperAdmin)]
+    public async Task SuperAdminCanGrantAccessToExistingUser(BcUserRole role)
     {
         await using ApplicationDbContext context = CreateContext();
-        AddBaseData(context, BcUserRole.SuperAdmin);
+        AddBaseData(context, role);
         context.BcUsers.Add(new BcUser
         {
             BcUserId = 2,
@@ -598,7 +602,7 @@ public class AdminSettingsTests
             CreatedAt = DateTime.UtcNow
         });
         await context.SaveChangesAsync();
-        UsersAccessModel page = CreateAccessPage(context, BcUserRole.SuperAdmin);
+        UsersAccessModel page = CreateAccessPage(context, role);
         page.Input = new UsersAccessModel.AccessInput
         {
             UserIdentifier = "ST200",
@@ -691,12 +695,12 @@ public class AdminSettingsTests
     }
 
     [Fact]
-    public async Task AccessLookupRejectsNonSuperAdminsAndDoesNotReturnCurrentUser()
+    public async Task AccessLookupRejectsCounsellorsAndDoesNotReturnCurrentUser()
     {
         await using ApplicationDbContext context = CreateContext();
         AddBaseData(context, BcUserRole.SuperAdmin);
         await context.SaveChangesAsync();
-        var admin = CreateAccessPage(context, BcUserRole.Admin);
+        var admin = CreateAccessPage(context, BcUserRole.Counsellor);
         Assert.IsType<ForbidResult>(await admin.OnGetSearchUsersAsync("admin", CancellationToken.None));
         var superAdmin = CreateAccessPage(context, BcUserRole.SuperAdmin);
         foreach (string term in new[] { "admin", "a", "" })
@@ -728,11 +732,11 @@ public class AdminSettingsTests
     }
 
     [Theory]
-    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.Counsellor)]
     [InlineData(BcUserRole.Dev)]
     [InlineData(BcUserRole.HeadOfTutors)]
     [InlineData(BcUserRole.Student)]
-    public async Task UsersAccessPageRejectsUsersWhoAreNotSuperAdmins(BcUserRole role)
+    public async Task UsersAccessPageRejectsCounsellorsAndTutorRoles(BcUserRole role)
     {
         await using ApplicationDbContext context = CreateContext();
         AddBaseData(context, role);
@@ -743,13 +747,15 @@ public class AdminSettingsTests
         Assert.Empty(page.AccessUsers);
     }
 
-    [Fact]
-    public async Task UsersAccessPageAllowsSuperAdmins()
+    [Theory]
+    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.SuperAdmin)]
+    public async Task UsersAccessPageAllowsSuperAdmins(BcUserRole role)
     {
         await using ApplicationDbContext context = CreateContext();
-        AddBaseData(context, BcUserRole.SuperAdmin);
+        AddBaseData(context, role);
         await context.SaveChangesAsync();
-        var page = CreateAccessPage(context, BcUserRole.SuperAdmin);
+        var page = CreateAccessPage(context, role);
 
         Assert.IsType<Microsoft.AspNetCore.Mvc.RazorPages.PageResult>(await page.OnGetAsync(CancellationToken.None));
         Assert.True(page.CanManageAccess);
@@ -831,7 +837,7 @@ public class AdminSettingsTests
         await page.OnPostRemoveSelectedAccessAsync(CancellationToken.None);
         Assert.Equal(BcUserRole.SuperAdmin, (await context.BcUsers.FindAsync(2))!.Role);
         Assert.Empty(await context.SettingAuditLogs.ToListAsync());
-        var admin = CreateAccessPage(context, BcUserRole.Admin);
+        var admin = CreateAccessPage(context, BcUserRole.Counsellor);
         Assert.IsType<ForbidResult>(await admin.OnPostRemoveSelectedAccessAsync(CancellationToken.None));
     }
 
@@ -839,8 +845,10 @@ public class AdminSettingsTests
     [InlineData(BcUserRole.SeniorTutor, true, BcUserRole.Tutor)]
     [InlineData(BcUserRole.HeadOfTutors, true, BcUserRole.Tutor)]
     [InlineData(BcUserRole.HeadOfTutors, false, BcUserRole.Student)]
-    [InlineData(BcUserRole.Admin, true, BcUserRole.Tutor)]
-    [InlineData(BcUserRole.Admin, false, BcUserRole.Student)]
+    [InlineData(BcUserRole.Admin, true, BcUserRole.Counsellor)]
+    [InlineData(BcUserRole.Counsellor, true, BcUserRole.Tutor)]
+    [InlineData(BcUserRole.Admin, false, BcUserRole.Counsellor)]
+    [InlineData(BcUserRole.Counsellor, false, BcUserRole.Student)]
     [InlineData(BcUserRole.SuperAdmin, false, BcUserRole.Admin)]
     public async Task DemotionRestoresTheExpectedRole(BcUserRole role, bool isTutor, BcUserRole expected)
     {
@@ -856,7 +864,7 @@ public class AdminSettingsTests
         var audit = await context.SettingAuditLogs.SingleAsync();
         Assert.Equal(role.ToString(), audit.PreviousValue);
         Assert.Equal(expected.ToString(), audit.NewValue);
-        if (role is BcUserRole.Admin or BcUserRole.SuperAdmin)
+        if (role is BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin)
         {
             EmailNotificationOutbox email = await context
                 .EmailNotificationOutbox
@@ -867,7 +875,7 @@ public class AdminSettingsTests
             Assert.DoesNotContain("active as", email.Body);
         }
         await page.OnGetAsync(CancellationToken.None);
-        if (expected != BcUserRole.Admin) Assert.DoesNotContain(page.AccessUsers, user => user.BcUserId == 2);
+        if (expected is not (BcUserRole.Admin or BcUserRole.Counsellor)) Assert.DoesNotContain(page.AccessUsers, user => user.BcUserId == 2);
     }
 
     [Fact]
@@ -1112,6 +1120,31 @@ public class AdminSettingsTests
         Assert.IsType<Microsoft.AspNetCore.Mvc.RazorPages.PageResult>(await page.OnPostGrantAccessAsync(CancellationToken.None));
         Assert.Equal(BcUserRole.HeadOfTutors, (await context.BcUsers.FindAsync(2))!.Role);
         Assert.Empty(await context.SettingAuditLogs.ToListAsync());
+    }
+
+    [Theory]
+    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.SuperAdmin)]
+    public async Task PlatformManagerCanGrantCounsellorAndPromoteUsingExplicitRank(BcUserRole manager)
+    {
+        await using var context = CreateContext();
+        AddBaseData(context, manager);
+        context.BcUsers.Add(new BcUser { BcUserId = 2, Email = "counsellor@example.com", DisplayName = "Counsellor", Role = BcUserRole.Student });
+        await context.SaveChangesAsync();
+        var page = CreateAccessPage(context, manager);
+        page.Input = new() { UserId = 2, UserIdentifier = "counsellor@example.com", Role = BcUserRole.Counsellor };
+
+        Assert.IsType<RedirectToPageResult>(await page.OnPostGrantAccessAsync(default));
+        BcUser target = (await context.BcUsers.Include(user => user.Admin).SingleAsync(user => user.BcUserId == 2));
+        Assert.Equal(BcUserRole.Counsellor, target.Role);
+        Assert.NotNull(target.Admin);
+
+        Assert.IsType<RedirectToPageResult>(await page.OnPostPromoteAsync(2, BcUserRole.Admin, null, default));
+        Assert.Equal(BcUserRole.Admin, target.Role);
+        Assert.IsType<RedirectToPageResult>(await page.OnPostDemoteAsync(2, null, default));
+        Assert.Equal(BcUserRole.Counsellor, target.Role);
+        await page.OnGetAsync(default);
+        Assert.Contains(page.AccessUsers, user => user.BcUserId == 2 && user.Role == BcUserRole.Counsellor);
     }
 
     private static Tutor AccessTutor(int id) => new()

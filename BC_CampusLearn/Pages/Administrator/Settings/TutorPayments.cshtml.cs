@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BC_CampusLearn.Pages.Administrator.Settings;
 
-[Authorize(Roles = nameof(BcUserRole.SuperAdmin))]
+[Authorize(Roles = BcUserRoleAccess.PlatformManagers)]
 public class TutorPaymentsModel(
     ApplicationDbContext context,
     ICurrentUserService currentUserService,
@@ -28,7 +28,7 @@ public class TutorPaymentsModel(
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
-        if (currentUserService.GetRequiredUser().Role != BcUserRole.SuperAdmin)
+        if (currentUserService.GetRequiredUser().Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin))
             return Forbid();
 
         PlatformSettings settings = await GetSettingsAsync(cancellationToken);
@@ -45,7 +45,7 @@ public class TutorPaymentsModel(
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         CurrentUser currentUser = currentUserService.GetRequiredUser();
-        if (currentUser.Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUser.Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
 
         ValidateAmount(Input.TutorPaymentAmount, nameof(Input.TutorPaymentAmount));
         ValidateAmount(Input.SeniorTutorPaymentAmount, nameof(Input.SeniorTutorPaymentAmount));

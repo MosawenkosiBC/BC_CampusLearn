@@ -201,7 +201,7 @@ namespace BC_CampusLearn.Migrations
 
                     b.ToTable("BcUsers", null, t =>
                         {
-                            t.HasCheckConstraint("CK_BcUsers_Role", "[Role] BETWEEN 1 AND 7");
+                            t.HasCheckConstraint("CK_BcUsers_Role", "[Role] BETWEEN 1 AND 8");
                         });
                 });
 

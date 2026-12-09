@@ -71,6 +71,14 @@
                     </span>
                 </button>
 
+                @if (Model.HasDevelopmentCounsellor)
+                {
+                    <button type="submit" name="DevelopmentAccount" value="counsellor" class="login-development-account">
+                        <span class="login-account-avatar" aria-hidden="true">CO</span>
+                        <span><strong>@Model.DevelopmentCounsellorDisplayName</strong><small>Counsellor view</small></span>
+                    </button>
+                }
+
                 <button type="submit"
                         name="DevelopmentAccount"
                         value="tutor-head"

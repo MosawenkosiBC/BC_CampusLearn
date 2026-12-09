@@ -61,6 +61,7 @@ public class BookingsAndSessionsModel(
     public IReadOnlyList<CompletedSessionItem> Sessions { get; private set; } = [];
     public IReadOnlyList<CompletedSessionItem> SearchableSessions { get; private set; } = [];
     public bool IsSuperAdmin { get; private set; }
+    public bool CanViewFinalReviews => currentUserService?.GetRequiredUser().Role is BcUserRole.Admin or BcUserRole.SuperAdmin;
     public int PendingTutorHeadCount { get; private set; }
     public int PendingAdminCount { get; private set; }
     public int SuperAdminApprovedCount { get; private set; }
@@ -80,7 +81,7 @@ public class BookingsAndSessionsModel(
         {
             Stat = "all";
         }
-        if (!IsSuperAdmin)
+        if (!CanViewFinalReviews)
         {
             Approval = "all";
         }

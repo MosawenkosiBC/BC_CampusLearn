@@ -401,7 +401,7 @@ public class DetailsModel : PageModel
             "discussion");
 
     private static bool IsAdministratorRole(BcUserRole role) =>
-        role is BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev;
+        role is BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev;
 
     private static bool IsResourceManagerRole(BcUserRole role) =>
         IsAdministratorRole(role) || role == BcUserRole.HeadOfTutors;

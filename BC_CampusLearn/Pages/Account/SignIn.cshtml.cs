@@ -22,6 +22,7 @@ public class SignInModel : PageModel
     private readonly DevelopmentAdminOptions _developmentAdmin;
     private readonly DevelopmentTutorHeadOptions _developmentTutorHead;
     private readonly DevelopmentSuperAdminOptions _developmentSuperAdmin;
+    private readonly DevelopmentCounsellorOptions _developmentCounsellor;
 
     public SignInModel(
         IWebHostEnvironment environment,
@@ -30,7 +31,8 @@ public class SignInModel : PageModel
         IOptions<DevelopmentStudentOptions> developmentStudentOptions,
         IOptions<DevelopmentAdminOptions> developmentAdminOptions,
         IOptions<DevelopmentTutorHeadOptions> developmentTutorHeadOptions,
-        IOptions<DevelopmentSuperAdminOptions> developmentSuperAdminOptions)
+        IOptions<DevelopmentSuperAdminOptions> developmentSuperAdminOptions,
+        IOptions<DevelopmentCounsellorOptions>? developmentCounsellorOptions = null)
     {
         _environment = environment;
         _configuration = configuration;
@@ -39,6 +41,7 @@ public class SignInModel : PageModel
         _developmentAdmin = developmentAdminOptions.Value;
         _developmentTutorHead = developmentTutorHeadOptions.Value;
         _developmentSuperAdmin = developmentSuperAdminOptions.Value;
+        _developmentCounsellor = developmentCounsellorOptions?.Value ?? new();
     }
 
     [BindProperty(SupportsGet = true)]
@@ -62,6 +65,9 @@ public class SignInModel : PageModel
     public string DevelopmentSuperAdminDisplayName =>
         _developmentSuperAdmin.DisplayName;
 
+    public string DevelopmentCounsellorDisplayName => _developmentCounsellor.DisplayName;
+    public bool HasDevelopmentCounsellor => !string.IsNullOrWhiteSpace(_developmentCounsellor.ObjectId);
+
     public bool IsDevelopmentAuthentication =>
         _environment.IsDevelopment() &&
         _configuration.GetValue<bool>(
@@ -79,7 +85,11 @@ public class SignInModel : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        string redirectUrl = ResolveReturnUrl(ReturnUrl);
+        // Switching development accounts must not reuse a protected page from
+        // the previous account. PostLogin resolves the saved role after sign-in.
+        string redirectUrl = IsDevelopmentAuthentication
+            ? Url.Page("/Account/PostLogin") ?? "/Account/PostLogin"
+            : ResolveReturnUrl(ReturnUrl);
 
         if (!IsDevelopmentAuthentication)
         {
@@ -95,6 +105,7 @@ public class SignInModel : PageModel
             DevelopmentAccount?.ToLowerInvariant() switch
             {
                 "admin" => BcUserRole.Admin,
+                "counsellor" => BcUserRole.Counsellor,
                 "tutor-head" => BcUserRole.HeadOfTutors,
                 "superadmin" => BcUserRole.SuperAdmin,
                 _ => null
@@ -104,6 +115,7 @@ public class SignInModel : PageModel
         {
             "student" => _developmentStudent,
             "admin" => _developmentAdmin,
+            "counsellor" => _developmentCounsellor,
             "tutor-head" => _developmentTutorHead,
             "superadmin" => _developmentSuperAdmin,
             _ => _developmentUser

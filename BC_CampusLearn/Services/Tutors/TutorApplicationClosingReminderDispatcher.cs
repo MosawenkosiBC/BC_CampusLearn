@@ -36,7 +36,7 @@ public static class TutorApplicationClosingReminderDispatcher
         List<BcUser> superAdmins = await context.BcUsers
             .AsNoTracking()
             .Where(user =>
-                user.Role == BcUserRole.SuperAdmin &&
+                (user.Role == BcUserRole.Admin || user.Role == BcUserRole.SuperAdmin) &&
                 user.IsAdministrativeAccessActive)
             .ToListAsync(cancellationToken);
 

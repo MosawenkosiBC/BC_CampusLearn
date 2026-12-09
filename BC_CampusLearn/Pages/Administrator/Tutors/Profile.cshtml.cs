@@ -15,7 +15,7 @@ public class ProfileModel(ApplicationDbContext context, ICurrentUserService? cur
 {
     // Temporary capture access for existing tutors; remove this and the save handler
     // when banking details are managed exclusively by tutors.
-    public bool CanEditBankingDetails => currentUserService?.GetRequiredUser().Role == BcUserRole.SuperAdmin;
+    public bool CanEditBankingDetails => currentUserService?.GetRequiredUser().Role is BcUserRole.Admin or BcUserRole.SuperAdmin;
     [BindProperty]
     public BankingDetailsInput? BankingInput { get; set; }
     [TempData]

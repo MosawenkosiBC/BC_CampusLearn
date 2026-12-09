@@ -26,10 +26,10 @@ public class TeamsOrganizerSettingsTests
     }
 
     [Theory]
-    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.Counsellor)]
     [InlineData(BcUserRole.HeadOfTutors)]
     [InlineData(BcUserRole.Tutor)]
-    public async Task OnlySuperAdminCanSaveOrTestAccountEvenWhenPostingDirectly(BcUserRole role)
+    public async Task CounsellorsAndTutorRolesCannotChangeTeamsOrganizer(BcUserRole role)
     {
         await using var db = Context();
         var page = CreatePage(db, role);
@@ -40,13 +40,15 @@ public class TeamsOrganizerSettingsTests
         Assert.Empty(db.SettingAuditLogs);
     }
 
-    [Fact]
-    public async Task SuperAdminCanSaveAccountAndChangesAreAuditedAndOverrideEnvironment()
+    [Theory]
+    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.SuperAdmin)]
+    public async Task SuperAdminCanSaveAccountAndChangesAreAuditedAndOverrideEnvironment(BcUserRole role)
     {
         await using var db = Context();
-        db.BcUsers.Add(new() { BcUserId = 900, Role = BcUserRole.SuperAdmin });
+        db.BcUsers.Add(new() { BcUserId = 900, Role = role });
         await db.SaveChangesAsync();
-        var page = new BookingsModel(db, new User(BcUserRole.SuperAdmin), TimeProvider.System, new SettingsAuditService(db, TimeProvider.System))
+        var page = new BookingsModel(db, new User(role), TimeProvider.System, new SettingsAuditService(db, TimeProvider.System))
         {
             TeamsOrganizer = new() { Email = "mzalaconnect@belgiumcampus.ac.za", ObjectId = ObjectId }
         };

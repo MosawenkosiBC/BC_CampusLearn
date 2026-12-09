@@ -289,7 +289,7 @@ public class AdminCompensationTests
     }
 
     [Theory]
-    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.Counsellor)]
     [InlineData(BcUserRole.HeadOfTutors)]
     [InlineData(BcUserRole.Tutor)]
     public async Task OtherRolesCannotViewOrDownloadCompensation(BcUserRole role)

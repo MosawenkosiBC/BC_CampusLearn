@@ -344,13 +344,13 @@ public class AdminTutorsTests
     }
 
     [Fact]
-    public async Task AdministratorCannotAddTutorOrLookUpEligibleStudents()
+    public async Task CounsellorCannotUsePlatformManagerTutorTools()
     {
         await using var context = CreateContext();
         var page = new IndexModel(
             context,
             new TestStudentDetailsService(),
-            new TestCurrentUserService(BcUserRole.Admin));
+            new TestCurrentUserService(BcUserRole.Counsellor));
         SetPageContext(page);
 
         Assert.False(page.CanAddTutor);
@@ -652,19 +652,25 @@ public class AdminTutorsTests
         Assert.Equal(recordedAt.AddMinutes(5), final.RecordedAt);
     }
 
-    [Fact]
-    public async Task AdministratorCannotSubmitSuperAdminDecision()
+    [Theory]
+    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.Counsellor)]
+    public async Task AdministratorCannotSubmitSuperAdminDecision(BcUserRole role)
     {
         await using var context = CreateContext();
         var page = new SessionDetailsModel(
             context,
             new TestWebHostEnvironment(),
-            new TestCurrentUserService(BcUserRole.Admin),
+            new TestCurrentUserService(role),
             TimeProvider.System);
         SetPageContext(page);
 
         Assert.IsType<ForbidResult>(
             await page.OnPostSuperAdminReviewAsync(1, true, default));
+        if (role == BcUserRole.Counsellor)
+        {
+            Assert.IsType<ForbidResult>(await page.OnPostAdminReviewAsync(1, true, default));
+        }
         Assert.Empty(context.AdminSessionReviews);
         Assert.Empty(context.SuperAdminSessionReviews);
     }
@@ -1234,11 +1240,11 @@ public class AdminTutorsTests
     }
 
     [Theory]
-    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.Counsellor)]
     [InlineData(BcUserRole.Tutor)]
     [InlineData(BcUserRole.Student)]
     [InlineData(BcUserRole.Dev)]
-    public async Task BankingSaveRejectsNonSuperAdmins(BcUserRole role)
+    public async Task BankingSaveRejectsCounsellorsAndTutorRoles(BcUserRole role)
     {
         await using var context = CreateContext();
         await SeedTutors(context);
@@ -1248,12 +1254,14 @@ public class AdminTutorsTests
         Assert.Empty(await context.TutorBankingDetails.ToListAsync());
     }
 
-    [Fact]
-    public async Task SuperAdminCanCreateAndUpdateBankingDetailsWithoutDuplicates()
+    [Theory]
+    [InlineData(BcUserRole.Admin)]
+    [InlineData(BcUserRole.SuperAdmin)]
+    public async Task SuperAdminCanCreateAndUpdateBankingDetailsWithoutDuplicates(BcUserRole role)
     {
         await using var context = CreateContext();
         await SeedTutors(context);
-        var page = new ProfileModel(context, new TestCurrentUserService(BcUserRole.SuperAdmin))
+        var page = new ProfileModel(context, new TestCurrentUserService(role))
         {
             BankingInput = new ProfileModel.BankingDetailsInput
             {

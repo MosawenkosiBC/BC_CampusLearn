@@ -33,7 +33,7 @@ public class PostLoginModel : PageModel
             BcUserRole.Tutor or BcUserRole.SeniorTutor or
                 BcUserRole.HeadOfTutors =>
                 "/Tutors/TutorDashboard",
-            BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev =>
+            BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev =>
                 "/Administrator/Admin/Dashboard",
             _ => "/Student/Dashboard"
         };

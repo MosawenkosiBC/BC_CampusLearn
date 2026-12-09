@@ -331,7 +331,7 @@ public sealed class BcUserClaimsTransformation : IClaimsTransformation
     }
 
     private static bool RequiresAdminProfile(BcUserRole role) =>
-        role is BcUserRole.Admin or
+        role is BcUserRole.Counsellor or BcUserRole.Admin or
             BcUserRole.SuperAdmin or
             BcUserRole.Dev;
 

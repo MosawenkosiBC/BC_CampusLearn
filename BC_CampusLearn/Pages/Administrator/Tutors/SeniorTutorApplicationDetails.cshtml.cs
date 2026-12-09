@@ -23,7 +23,7 @@ public class SeniorTutorApplicationDetailsModel(ApplicationDbContext context)
     public string? ReviewError { get; set; }
 
     public SeniorTutorApplication Application { get; private set; } = null!;
-    public bool CanReviewHeadApplication => User.IsInRole(nameof(BcUserRole.SuperAdmin));
+    public bool CanReviewHeadApplication => (User.IsInRole(nameof(BcUserRole.Admin)) || User.IsInRole(nameof(BcUserRole.SuperAdmin)));
     public IReadOnlyList<SessionStatusStatistic> SessionStatuses
     { get; private set; } = [];
     public IReadOnlyList<ModuleStatistic> TopModules { get; private set; } = [];

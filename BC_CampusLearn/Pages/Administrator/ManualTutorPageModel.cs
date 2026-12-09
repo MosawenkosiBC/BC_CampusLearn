@@ -25,7 +25,7 @@ public abstract class ManualTutorPageModel(
 
     public virtual bool CanAddTutor => currentUserService is null ||
         (currentUserService.IsAuthenticated &&
-         currentUserService.GetRequiredUser().Role == BcUserRole.SuperAdmin);
+         currentUserService.GetRequiredUser().Role is BcUserRole.Admin or BcUserRole.SuperAdmin);
 
     public bool RequiresStudentVerification => true;
     private StudentDetails? _verifiedStudent;

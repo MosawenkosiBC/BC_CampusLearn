@@ -282,7 +282,7 @@ public class ProfileModel : PageModel
         List<BcUser> administrators = await _context.BcUsers
             .AsNoTracking()
             .Where(user => user.IsAdministrativeAccessActive &&
-                (user.Role == BcUserRole.Admin ||
+                (user.Role == BcUserRole.Counsellor || user.Role == BcUserRole.Admin ||
                  user.Role == BcUserRole.SuperAdmin))
             .ToListAsync(cancellationToken);
         string requestAction = requestType == TutorModuleChangeRequestType.Add

@@ -16,7 +16,7 @@ public class DetailsModel(ApplicationDbContext context,
     public async Task<IActionResult> OnGetAsync(Guid announcementId, CancellationToken cancellationToken)
     {
         var user = currentUserService.GetRequiredUser();
-        bool isAdmin = user.Role is BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev;
+        bool isAdmin = user.Role is BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev;
         var announcement = await context.Announcements.AsNoTracking().Include(item => item.Sender)
             .SingleOrDefaultAsync(item => item.AnnouncementId == announcementId &&
                 (isAdmin || item.Notifications.Any(notification => notification.RecipientBcUserId == user.BcUserId)),

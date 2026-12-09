@@ -7,7 +7,7 @@
     var session = Model.Session;
     var student = session.StudentEvaluation;
     var tutor = session.TutorEvaluation;
-    bool showAdminReview = Model.IsAdmin || Model.IsSuperAdmin;
+    bool showAdminReview = Model.IsAdmin || Model.IsSuperAdmin || Model.IsCounsellor;
     var tutorUser = session.TutorCourseModule.Tutor.BcUser;
     string tutorName = string.IsNullOrWhiteSpace(tutorUser.DisplayName)
         ? tutorUser.PersonnelNumber : tutorUser.DisplayName;
@@ -88,7 +88,7 @@
                 <div><dt>Date and time</dt><dd>@session.ScheduledStartTime.ToOffset(TimeSpan.FromHours(2)).ToString("dd MMM yyyy, HH:mm")</dd></div>
                 <div><dt>Duration</dt><dd>@((int)session.Duration) hour@(session.Duration == SessionDuration.OneHour ? "" : "s")</dd></div>
                 <div><dt>Location</dt><dd>@Answer(session.Location)</dd></div>
-                @if (Model.IsSuperAdmin)
+                @if (Model.IsSuperAdmin || Model.IsAdmin)
                 {
                     <div><dt>Status</dt><dd><span class="admin-session-status @(session.Status == BookingStatus.Cancelled ? "is-cancelled" : null)">@session.Status</span></dd></div>
                 }

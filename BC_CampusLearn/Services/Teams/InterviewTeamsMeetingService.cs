@@ -77,7 +77,7 @@ public sealed class InterviewTeamsMeetingService(
         if (environment.IsDevelopment() && configuration.GetValue<bool>("Authentication:UseDevelopmentAuthentication"))
             return ShortlistResult.Failure("Sign in with your institutional Microsoft account to create a Teams meeting. Development sign-in cannot send invitations.");
         var admin = await context.BcUsers.AsNoTracking().SingleOrDefaultAsync(u => u.BcUserId == adminId, ct);
-        if (admin is null || !admin.IsAdministrativeAccessActive || admin.Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev))
+        if (admin is null || !admin.IsAdministrativeAccessActive || admin.Role is not (BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev))
             return ShortlistResult.Failure("Only an active administrator can schedule an interview.");
         var candidate = await context.Tutors.Include(t => t.BcUser).SingleOrDefaultAsync(t => t.TutorId == tutorId, ct);
         if (candidate is null) return ShortlistResult.Failure("The application could not be found.");
@@ -163,7 +163,7 @@ public sealed class InterviewTeamsMeetingService(
         if (!options.Value.Enabled || (environment.IsDevelopment() && configuration.GetValue<bool>("Authentication:UseDevelopmentAuthentication")))
             return ShortlistResult.Failure("Sign in with your institutional Microsoft account with Teams meeting creation enabled to update an interview.");
         var admin = await context.BcUsers.AsNoTracking().SingleOrDefaultAsync(u => u.BcUserId == adminId, ct);
-        if (admin is null || !admin.IsAdministrativeAccessActive || admin.Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev))
+        if (admin is null || !admin.IsAdministrativeAccessActive || admin.Role is not (BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev))
             return ShortlistResult.Failure("Only an active administrator can update an interview.");
         var candidate = await context.Tutors.SingleOrDefaultAsync(t => t.TutorId == tutorId, ct);
         if (candidate is null || candidate.Status != TutorStatus.Pending || candidate.ApplicationStage != TutorApplicationStage.Interview)

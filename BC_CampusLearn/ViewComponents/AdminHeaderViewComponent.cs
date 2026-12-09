@@ -21,7 +21,7 @@ public class AdminHeaderViewComponent : ViewComponent
             ?? UserClaimsPrincipal.Identity?.Name
             ?? "Administrator";
         string roleName = GetAdministratorRoleName();
-        bool canReviewApplications = UserClaimsPrincipal.IsInRole(nameof(BcUserRole.Admin)) ||
+        bool canReviewApplications = UserClaimsPrincipal.IsInRole(nameof(BcUserRole.Counsellor)) || UserClaimsPrincipal.IsInRole(nameof(BcUserRole.Admin)) ||
             UserClaimsPrincipal.IsInRole(nameof(BcUserRole.SuperAdmin));
 
         var model = new AdminHeaderViewModel
@@ -58,7 +58,7 @@ public class AdminHeaderViewComponent : ViewComponent
             return "Super admin";
         }
 
-        return "Admin";
+        return UserClaimsPrincipal.IsInRole(nameof(BcUserRole.Counsellor)) ? "Counsellor" : "Admin";
     }
 
     private static string GetInitials(string displayName)

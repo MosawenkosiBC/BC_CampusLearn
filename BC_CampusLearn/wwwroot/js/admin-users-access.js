@@ -15,14 +15,14 @@
         const promoteButton = roleModal.querySelector('[data-access-choose="promote"]');
         const demotionOnly = [3, 6].includes(Number(trigger.dataset.userRole));
         promoteButton.hidden = demotionOnly;
-        promoteButton.disabled = Number(trigger.dataset.userRole) >= 5;
+        promoteButton.disabled = Number(trigger.dataset.userRank) >= 6;
         roleModal.querySelector("[data-access-role-back]").textContent = demotionOnly ? "Cancel" : "Back";
         if (demotionOnly) chooseAction("demote");
     });
     const chooseAction = action => {
         if (!selectedActionUser) return;
         const promote = action === "promote";
-        if (promote && ([3, 6].includes(Number(selectedActionUser.userRole)) || Number(selectedActionUser.userRole) >= 5)) return;
+        if (promote && ([3, 6].includes(Number(selectedActionUser.userRole)) || Number(selectedActionUser.userRank) >= 6)) return;
         const form = roleModal.querySelector("[data-access-role-form]");
         form.reset();
         form.hidden = false;
@@ -37,7 +37,7 @@
         form.querySelector("[data-access-promotion-field]").hidden = !promote;
         select.disabled = !promote;
         [...select.options].forEach(option => {
-            option.disabled = Number(option.dataset.rank) <= Number(selectedActionUser.userRole);
+            option.disabled = Number(option.dataset.rank) <= Number(selectedActionUser.userRank);
             option.hidden = option.disabled;
         });
         select.value = [...select.options].find(option => !option.disabled)?.value || "";
@@ -127,9 +127,9 @@
                     modal.querySelector("[data-access-grant-role]").hidden = saveButton.hidden;
                     const role = modal.querySelector("#Input_Role");
                     if (user.hasAdministrativeAccess) {
-                        role.value = [...role.options].find(option => option.text === user.role)?.value || "Admin";
+                        role.value = [...role.options].find(option => option.text === user.role)?.value || "Counsellor";
                     } else {
-                        role.value = "Admin";
+                        role.value = "Counsellor";
                     }
                     (saveButton.hidden ? removeButton : role).focus();
                 });

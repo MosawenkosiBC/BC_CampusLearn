@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BC_CampusLearn.Pages.Administrator.Settings;
 
-[Authorize(Roles = nameof(BcUserRole.Admin) + "," + nameof(BcUserRole.SuperAdmin))]
+[Authorize(Roles = BcUserRoleAccess.ApplicationReviewers)]
 public class SurveyResultsModel(ApplicationDbContext context) : PageModel
 {
     private const int PageSize = 20;

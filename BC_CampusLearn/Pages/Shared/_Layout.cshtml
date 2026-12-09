@@ -5,7 +5,7 @@
     string layoutPagePath =
         ViewContext.RouteData.Values["Page"]?.ToString()
         ?? string.Empty;
-    bool isAdmin = User.IsInRole(nameof(BcUserRole.Admin)) ||
+    bool isAdmin = User.IsInRole(nameof(BcUserRole.Counsellor)) || User.IsInRole(nameof(BcUserRole.Admin)) ||
         User.IsInRole(nameof(BcUserRole.SuperAdmin)) ||
         User.IsInRole(nameof(BcUserRole.Dev));
     bool isAdministratorArea = layoutPagePath.StartsWith(

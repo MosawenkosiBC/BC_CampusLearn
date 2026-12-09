@@ -12,7 +12,7 @@ public sealed class TutorDeregistrationService(ApplicationDbContext context, Tim
     public async Task<string?> DeregisterAsync(int tutorId, CurrentUser administrator, string? reason,
         CancellationToken cancellationToken = default)
     {
-        if (administrator.Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev))
+        if (administrator.Role is not (BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev))
             return "Only administrators can deregister tutors.";
         reason = reason?.Trim();
         if (string.IsNullOrWhiteSpace(reason) || reason.Length > 1000)

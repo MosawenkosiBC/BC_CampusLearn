@@ -7,7 +7,7 @@
     var sessionReviewsReturnUrl = ViewData["SessionReviewsReturnUrl"] as string;
     var seniorApplicationsReturnUrl =
         ViewData["SeniorApplicationsReturnUrl"] as string;
-    var hasAdminRole = User.IsInRole(nameof(BcUserRole.Admin)) ||
+    var hasAdminRole = User.IsInRole(nameof(BcUserRole.Counsellor)) || User.IsInRole(nameof(BcUserRole.Admin)) ||
         User.IsInRole(nameof(BcUserRole.SuperAdmin)) ||
         User.IsInRole(nameof(BcUserRole.Dev));
     var isAdministrator = pagePath.StartsWith("/Administrator/", StringComparison.OrdinalIgnoreCase) ||

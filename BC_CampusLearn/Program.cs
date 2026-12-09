@@ -83,6 +83,8 @@ builder.Services.Configure<DevelopmentTutorHeadOptions>(
     builder.Configuration.GetSection(
         DevelopmentTutorHeadOptions.SectionName));
 
+builder.Services.Configure<DevelopmentCounsellorOptions>(
+    builder.Configuration.GetSection(DevelopmentCounsellorOptions.SectionName));
 builder.Services.Configure<DevelopmentSuperAdminOptions>(
     builder.Configuration.GetSection(
         DevelopmentSuperAdminOptions.SectionName));
@@ -128,6 +130,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(
         AuthorizationPolicies.AdminAccess,
         policy => policy.RequireRole(
+            nameof(BcUserRole.Counsellor),
             nameof(BcUserRole.Admin),
             nameof(BcUserRole.SuperAdmin),
             nameof(BcUserRole.Dev)));

@@ -162,8 +162,8 @@ public class ApplicationDbContext : DbContext
             BcUserRole current = entry.Entity.Role;
             string changeKey = $"{entry.Entity.BcUserId}:{previous}:{current}";
             bool demotedFromAdministrator =
-                previous is BcUserRole.Admin or BcUserRole.SuperAdmin &&
-                current != BcUserRole.SuperAdmin;
+                previous is BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin &&
+                BcUserRoleAccess.Rank(current) < BcUserRoleAccess.Rank(previous);
             if (previous == current || current == BcUserRole.Dev ||
                 (current == BcUserRole.Student && !demotedFromAdministrator) ||
                 !_queuedRoleChanges.Add(changeKey))
@@ -194,6 +194,10 @@ public class ApplicationDbContext : DbContext
                     "Head of Tutors access granted",
                     "Your account has been updated to Head of Tutors. You can now manage tutor activities and review completed sessions.",
                     "/TutorHead/SessionReviews"),
+                BcUserRole.Counsellor => (
+                    "Counsellor access granted",
+                    "You have been granted Counsellor access. Administrative support tools are now available. Sessions are read-only.",
+                    "/Administrator/Admin/Dashboard"),
                 BcUserRole.Admin => (
                     "Admin access granted",
                     "You have been granted Admin access. Administrative tools are now available from your dashboard.",
@@ -256,7 +260,7 @@ public class ApplicationDbContext : DbContext
 
     private static string RoleHome(BcUserRole role) => role switch
     {
-        BcUserRole.Admin or BcUserRole.SuperAdmin =>
+        BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin =>
             "/Administrator/Admin/Dashboard",
         BcUserRole.HeadOfTutors => "/TutorHead/SessionReviews",
         BcUserRole.Tutor or BcUserRole.SeniorTutor =>

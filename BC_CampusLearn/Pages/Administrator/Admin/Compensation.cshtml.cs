@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BC_CampusLearn.Pages.Administrator.Admin;
 
-[Authorize(Roles = nameof(BcUserRole.SuperAdmin))]
+[Authorize(Roles = BcUserRoleAccess.PlatformManagers)]
 public class CompensationModel(
     ApplicationDbContext context,
     ICurrentUserService currentUserService,
@@ -44,14 +44,14 @@ public class CompensationModel(
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
-        if (currentUserService.GetRequiredUser().Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUserService.GetRequiredUser().Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
         await LoadAsync(cancellationToken);
         return Page();
     }
 
     public async Task<IActionResult> OnGetDownloadAsync(CancellationToken cancellationToken)
     {
-        if (currentUserService.GetRequiredUser().Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUserService.GetRequiredUser().Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
         await LoadAsync(cancellationToken);
         if (!ModelState.IsValid) return Page();
         if (UnpricedSessionCount > 0)

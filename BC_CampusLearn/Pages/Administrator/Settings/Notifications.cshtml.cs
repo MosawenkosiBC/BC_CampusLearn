@@ -23,7 +23,7 @@ public class NotificationsModel(ApplicationDbContext context,
     public string? TemplateError { get; private set; }
     public string? FailedTemplateKey { get; private set; }
     private bool CanSend => currentUserService.GetRequiredUser().Role is
-        BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev;
+        BcUserRole.Counsellor or BcUserRole.Admin or BcUserRole.SuperAdmin or BcUserRole.Dev;
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {

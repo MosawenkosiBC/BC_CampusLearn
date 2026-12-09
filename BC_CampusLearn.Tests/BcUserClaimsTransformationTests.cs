@@ -15,6 +15,30 @@ namespace BC_CampusLearn.Tests;
 public class BcUserClaimsTransformationTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CounsellorSignInUsesSavedAccessAndCreatesAdministratorProfile(bool active)
+    {
+        await using var context = CreateContext();
+        var transformation = new BcUserClaimsTransformation(context,
+            new TestWebHostEnvironment(Environments.Development), CreateIdentityProtector());
+        var principal = CreatePrincipal(new Claim(EntraClaimTypes.DevelopmentRole, nameof(BcUserRole.Counsellor)));
+        await transformation.TransformAsync(principal);
+        BcUser user = await context.BcUsers.SingleAsync();
+        Assert.Equal(BcUserRole.Counsellor, user.Role);
+        Assert.NotNull(user.Admin);
+        user.IsAdministrativeAccessActive = active;
+        await context.SaveChangesAsync();
+
+        var nextSignIn = CreatePrincipal(new Claim(EntraClaimTypes.DevelopmentRole, nameof(BcUserRole.Counsellor)));
+        await transformation.TransformAsync(nextSignIn);
+
+        Assert.Equal(active, nextSignIn.IsInRole(nameof(BcUserRole.Counsellor)));
+        Assert.Equal(!active, nextSignIn.IsInRole(nameof(BcUserRole.Student)));
+        Assert.Equal(BcUserRole.Counsellor, user.Role);
+    }
+
+    [Theory]
     [InlineData("mzalaconnect@belgiumcampus.ac.za", false, true)]
     [InlineData("MZALACONNECT@BELGIUMCAMPUS.AC.ZA", true, true)]
     [InlineData("other@belgiumcampus.ac.za", false, false)]

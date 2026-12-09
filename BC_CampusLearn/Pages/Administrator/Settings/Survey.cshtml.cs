@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BC_CampusLearn.Pages.Administrator.Settings;
 
-[Authorize(Roles = nameof(BcUserRole.Admin) + "," + nameof(BcUserRole.SuperAdmin))]
+[Authorize(Roles = BcUserRoleAccess.ApplicationReviewers)]
 public class SurveyModel(ApplicationDbContext context, TimeProvider timeProvider) : PageModel
 {
     public const int MaxQuestions = 100;

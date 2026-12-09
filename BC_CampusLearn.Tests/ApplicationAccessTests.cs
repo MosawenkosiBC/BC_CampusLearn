@@ -21,6 +21,7 @@ namespace BC_CampusLearn.Tests;
 public class ApplicationAccessTests
 {
     [Theory]
+    [InlineData(BcUserRole.Counsellor, true)]
     [InlineData(BcUserRole.Admin, true)]
     [InlineData(BcUserRole.SuperAdmin, true)]
     [InlineData(BcUserRole.Dev, false)]
@@ -80,6 +81,7 @@ public class ApplicationAccessTests
     }
 
     [Theory]
+    [InlineData(nameof(BcUserRole.Counsellor), true)]
     [InlineData(nameof(BcUserRole.Admin), true)]
     [InlineData(nameof(BcUserRole.SuperAdmin), true)]
     [InlineData(nameof(BcUserRole.Dev), false)]
@@ -88,7 +90,7 @@ public class ApplicationAccessTests
     [InlineData(nameof(BcUserRole.SeniorTutor), false)]
     [InlineData(nameof(BcUserRole.HeadOfTutors), false)]
     [InlineData(null, false)]
-    public async Task ApplicationPagesAuthorizeOnlyAdminsAndSuperAdmins(string? role, bool allowed)
+    public async Task ApplicationPagesAuthorizeAdministrativeReviewers(string? role, bool allowed)
     {
         using var services = new ServiceCollection()
             .AddLogging()
@@ -111,6 +113,7 @@ public class ApplicationAccessTests
     }
 
     [Theory]
+    [InlineData(BcUserRole.Counsellor, true)]
     [InlineData(BcUserRole.Admin, true)]
     [InlineData(BcUserRole.SuperAdmin, true)]
     [InlineData(BcUserRole.Dev, false)]

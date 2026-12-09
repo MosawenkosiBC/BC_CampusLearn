@@ -10,7 +10,7 @@ namespace BC_CampusLearn.Pages.Administrator.Settings;
 
 public partial class BookingsModel
 {
-    public bool CanManageTeams => currentUserService.GetRequiredUser().Role == BcUserRole.SuperAdmin;
+    public bool CanManageTeams => currentUserService.GetRequiredUser().Role is BcUserRole.Admin or BcUserRole.SuperAdmin;
 
     public TeamsOrganizerInput TeamsOrganizer { get; set; } = new();
     [TempData]
@@ -30,7 +30,7 @@ public partial class BookingsModel
     public async Task<IActionResult> OnPostSaveTeamsOrganizerAsync(CancellationToken ct,
         [Bind(Prefix = "TeamsOrganizer")] TeamsOrganizerInput? organizer = null)
     {
-        if (currentUserService?.GetRequiredUser().Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUserService?.GetRequiredUser().Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
         TeamsOrganizer = organizer ?? TeamsOrganizer;
         if (!ValidateTeamsOrganizer()) return await TeamsSettingsPageAsync(ct);
         var settings = await context.PlatformSettings.SingleOrDefaultAsync(s => s.PlatformSettingsId == PlatformSettings.SingletonId, ct);
@@ -59,7 +59,7 @@ public partial class BookingsModel
     public async Task<IActionResult> OnPostTestTeamsOrganizerAsync(CancellationToken ct,
         [Bind(Prefix = "TeamsOrganizer")] TeamsOrganizerInput? organizer = null)
     {
-        if (currentUserService?.GetRequiredUser().Role != BcUserRole.SuperAdmin) return Forbid();
+        if (currentUserService?.GetRequiredUser().Role is not (BcUserRole.Admin or BcUserRole.SuperAdmin)) return Forbid();
         TeamsOrganizer = organizer ?? TeamsOrganizer;
         if (!ValidateTeamsOrganizer()) return await TeamsSettingsPageAsync(ct);
         TeamsOrganizerMessage = null;
