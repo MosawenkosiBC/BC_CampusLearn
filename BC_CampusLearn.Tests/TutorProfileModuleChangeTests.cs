@@ -197,10 +197,102 @@ public class TutorProfileModuleChangeTests
         Assert.Equal(expected, page.IsModulesTab);
     }
 
-    private static ProfileModel SetupPage(ApplicationDbContext context)
+    [Fact]
+    public async Task DeletePendingRequestRemovesItFromReviewWithoutChangingAssignmentsOrOtherRequests()
+    {
+        await using ApplicationDbContext context = await CreateContextAsync();
+        context.TutorCourseModules.Add(new TutorCourseModule
+        {
+            TutorId = 1, ProgrammeModuleId = 1, IsActive = true
+        });
+        var request = new TutorModuleChangeRequest
+        {
+            TutorId = 1, ProgrammeModuleId = 1,
+            RequestType = TutorModuleChangeRequestType.Remove,
+            Status = TutorAccountRequestStatus.Pending
+        };
+        var otherRequest = new TutorModuleChangeRequest
+        {
+            TutorId = 1, ProgrammeModuleId = 2,
+            RequestType = TutorModuleChangeRequestType.Add,
+            Status = TutorAccountRequestStatus.Pending
+        };
+        context.TutorModuleChangeRequests.AddRange(request, otherRequest);
+        await context.SaveChangesAsync();
+        ProfileModel page = SetupPage(context);
+
+        var redirect = Assert.IsType<RedirectToPageResult>(
+            await page.OnPostDeleteModuleRequestAsync(request.TutorModuleChangeRequestId, default));
+
+        Assert.Equal("modules", redirect.RouteValues!["Tab"]);
+        Assert.Equal(true, page.TempData["ModuleRequestDeleted"]);
+        Assert.Equal(otherRequest.TutorModuleChangeRequestId,
+            (await context.TutorModuleChangeRequests.SingleAsync()).TutorModuleChangeRequestId);
+        Assert.True((await context.TutorCourseModules.SingleAsync()).IsActive);
+        await page.OnGetAsync(default);
+        Assert.Equal(otherRequest.TutorModuleChangeRequestId, Assert.Single(page.PendingModuleRequests).RequestId);
+    }
+
+    [Theory]
+    [InlineData(TutorAccountRequestStatus.Approved)]
+    [InlineData(TutorAccountRequestStatus.Declined)]
+    public async Task DeleteRequestPreservesReviewedRequests(TutorAccountRequestStatus status)
+    {
+        await using ApplicationDbContext context = await CreateContextAsync();
+        var request = new TutorModuleChangeRequest
+        {
+            TutorId = 1, ProgrammeModuleId = 1, Status = status
+        };
+        context.TutorModuleChangeRequests.Add(request);
+        await context.SaveChangesAsync();
+        ProfileModel page = SetupPage(context);
+
+        var redirect = Assert.IsType<RedirectToPageResult>(
+            await page.OnPostDeleteModuleRequestAsync(request.TutorModuleChangeRequestId, default));
+
+        Assert.Equal("modules", redirect.RouteValues!["Tab"]);
+        Assert.NotNull(page.TempData["ModuleRequestDeleteError"]);
+        Assert.Equal(status, (await context.TutorModuleChangeRequests.SingleAsync()).Status);
+    }
+
+    [Theory]
+    [InlineData(2, true, TutorStatus.Approved)]
+    [InlineData(1, false, TutorStatus.Approved)]
+    [InlineData(1, true, TutorStatus.Pending)]
+    public async Task DeleteRequestRequiresActiveApprovedOwner(int currentUserId, bool isActive, TutorStatus status)
+    {
+        await using ApplicationDbContext context = await CreateContextAsync();
+        Tutor tutor = await context.Tutors.SingleAsync();
+        tutor.IsActive = isActive;
+        tutor.Status = status;
+        var request = new TutorModuleChangeRequest
+        {
+            TutorId = 1, ProgrammeModuleId = 1, Status = TutorAccountRequestStatus.Pending
+        };
+        context.TutorModuleChangeRequests.Add(request);
+        await context.SaveChangesAsync();
+        ProfileModel page = SetupPage(context, currentUserId);
+
+        Assert.IsType<NotFoundResult>(await page.OnPostDeleteModuleRequestAsync(
+            request.TutorModuleChangeRequestId, default));
+
+        Assert.Equal(request.TutorModuleChangeRequestId,
+            (await context.TutorModuleChangeRequests.SingleAsync()).TutorModuleChangeRequestId);
+    }
+
+    [Fact]
+    public async Task DeleteMissingRequestReturnsNotFound()
+    {
+        await using ApplicationDbContext context = await CreateContextAsync();
+        ProfileModel page = SetupPage(context);
+
+        Assert.IsType<NotFoundResult>(await page.OnPostDeleteModuleRequestAsync(999, default));
+    }
+
+    private static ProfileModel SetupPage(ApplicationDbContext context, int currentUserId = 1)
     {
         var currentUser = new CurrentUser(
-            1,
+            currentUserId,
             "T1",
             "Test Tutor",
             "tutor@example.com",

@@ -393,6 +393,27 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    document.querySelectorAll(".tutor-approved-modules, .tutor-pending-module-list").forEach((list) => {
+        const updateModuleListScroll = () => {
+            const modules = Array.from(list.children);
+            const columns = window.matchMedia("(min-width: 768px)").matches ? 2 : 1;
+            const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0;
+            let height = 0;
+
+            for (let index = 0; index < Math.min(modules.length, columns * 4); index += columns) {
+                const row = modules.slice(index, index + columns);
+                height += Math.max(...row.map((module) => module.getBoundingClientRect().height));
+                if (index > 0) {
+                    height += gap;
+                }
+            }
+
+            list.style.maxHeight = modules.length > columns * 4 ? `${height}px` : "";
+        };
+        updateModuleListScroll();
+        window.addEventListener("resize", updateModuleListScroll);
+    });
+
     const modalElement = document.querySelector("#module-change-modal");
     if (!modalElement) {
         return;

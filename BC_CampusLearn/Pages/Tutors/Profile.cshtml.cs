@@ -119,6 +119,48 @@ public class ProfileModel : PageModel
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostDeleteModuleRequestAsync(
+        int requestId,
+        CancellationToken cancellationToken)
+        => await _context.Database.CreateExecutionStrategy().ExecuteAsync(
+            () => DeleteModuleRequestCoreAsync(requestId, cancellationToken));
+
+    private async Task<IActionResult> DeleteModuleRequestCoreAsync(
+        int requestId,
+        CancellationToken cancellationToken)
+    {
+        CurrentUser currentUser = _currentUserService.GetRequiredUser();
+        await using var transaction = _context.Database.IsRelational()
+            ? await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken)
+            : null;
+        TutorModuleChangeRequest? request = await _context.TutorModuleChangeRequests
+            .SingleOrDefaultAsync(item => item.TutorModuleChangeRequestId == requestId &&
+                item.Tutor.BcUserId == currentUser.BcUserId &&
+                item.Tutor.Status == TutorStatus.Approved &&
+                item.Tutor.IsActive, cancellationToken);
+
+        if (request is null)
+        {
+            return NotFound();
+        }
+
+        if (request.Status != TutorAccountRequestStatus.Pending)
+        {
+            TempData["ModuleRequestDeleteError"] = "This request has already been reviewed and can no longer be deleted.";
+            return RedirectToPage(new { Tab = "modules" });
+        }
+
+        _context.TutorModuleChangeRequests.Remove(request);
+        await _context.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        TempData["ModuleRequestDeleted"] = true;
+        return RedirectToPage(new { Tab = "modules" });
+    }
+
     public async Task<IActionResult> OnPostRequestModuleChangeAsync(CancellationToken cancellationToken)
         => await _context.Database.CreateExecutionStrategy().ExecuteAsync(
             () => RequestModuleChangeCoreAsync(cancellationToken));
@@ -556,6 +598,7 @@ public class ProfileModel : PageModel
             .OrderByDescending(request => request.SubmittedAt)
             .Select(request => new TutorPendingModuleRequestViewModel
             {
+                RequestId = request.TutorModuleChangeRequestId,
                 ModuleCode = request.ProgrammeModule.ModuleCode,
                 ModuleName = request.ProgrammeModule.ModuleName,
                 RequestType = request.RequestType

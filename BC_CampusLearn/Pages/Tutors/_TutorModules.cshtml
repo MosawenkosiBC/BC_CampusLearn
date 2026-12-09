@@ -20,75 +20,92 @@
         }
         else
         {
-            <ul class="tutor-approved-modules" aria-label="Approved tutoring modules">
+            <ul class="tutor-approved-modules" aria-label="Approved tutoring modules" tabindex="0">
                 @foreach (var module in Model.ModulesAllowedToTutor)
                 {
                     <li class="tutor-profile-module">
-                        <strong>@module.ModuleCode</strong>
-                        <span>@module.ModuleName</span>
+                        <strong>@module.ModuleCode -</strong> @module.ModuleName
                     </li>
                 }
             </ul>
         }
     </section>
 
-    <section class="tutor-modules-requests" aria-labelledby="tutor-pending-modules-title">
-        <h3 id="tutor-pending-modules-title">Pending requests <span>(@Model.PendingModuleRequests.Count)</span></h3>
-        <p>Your approved modules stay the same until a request is approved.</p>
+    <section class="tutor-personal-details-card tutor-modules-card tutor-modules-requests" aria-labelledby="tutor-pending-modules-title">
+        <header class="tutor-modules-card-header">
+            <div>
+                <h3 id="tutor-pending-modules-title">Pending requests <span>(@Model.PendingModuleRequests.Count)</span></h3>
+                <p>Your approved modules stay the same until a request is approved.</p>
+            </div>
+        </header>
         @if (Model.PendingModuleRequests.Count == 0)
         {
             <p class="tutor-profile-empty-value">You have no pending module requests.</p>
         }
         else
         {
-            <div class="tutor-module-decision-list">
+            <div class="tutor-module-decision-list tutor-pending-module-list"
+                 role="group" aria-label="Pending module requests" tabindex="0">
                 @foreach (var request in Model.PendingModuleRequests)
                 {
                     <article class="tutor-module-decision tutor-module-decision--pending">
                         <div class="tutor-module-decision-heading">
                             <div>
-                                <strong>@(request.RequestType == TutorModuleChangeRequestType.Add ? "Add module" : "Remove module") · @request.ModuleCode</strong>
-                                <span>@request.ModuleName</span>
+                                <strong>@(request.RequestType == TutorModuleChangeRequestType.Add ? "Add module" : "Remove module") · @request.ModuleName</strong>
                             </div>
-                            <span>Pending</span>
+                            <div class="tutor-module-request-actions">
+                                <span class="tutor-module-request-status">Pending</span>
+                                <form method="post" asp-page-handler="DeleteModuleRequest" asp-route-Tab="modules">
+                                    <input type="hidden" name="requestId" value="@request.RequestId" />
+                                    <button type="submit" class="tutor-module-request-delete"
+                                            aria-label="Delete pending request for @request.ModuleName"
+                                            title="Delete request">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none"
+                                             stroke="currentColor" stroke-width="1.5"
+                                             stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6m4-6v6" />
+                                        </svg>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     </article>
                 }
             </div>
         }
-    </section>
 
-    <details class="tutor-module-decisions">
-        <summary><span>Request history</span><span>@Model.ReviewedModuleRequests.Count</span></summary>
-        @if (Model.ReviewedModuleRequests.Count == 0)
-        {
-            <p class="tutor-profile-empty-value">You have no reviewed module requests yet.</p>
-        }
-        else
-        {
-            <p class="tutor-module-history-help">Your 10 most recent reviewed requests.</p>
-            <div class="tutor-module-decision-list">
-                @foreach (var request in Model.ReviewedModuleRequests)
-                {
-                    <article class="tutor-module-decision tutor-module-decision--@request.Status.ToString().ToLowerInvariant()">
-                        <div class="tutor-module-decision-heading">
-                            <div>
-                                <strong>@request.RequestType @request.ProgrammeModule.ModuleCode</strong>
-                                <span>@request.ProgrammeModule.ModuleName</span>
+        <details class="tutor-module-decisions">
+            <summary><span>Request history</span><span>@Model.ReviewedModuleRequests.Count</span></summary>
+            @if (Model.ReviewedModuleRequests.Count == 0)
+            {
+                <p class="tutor-profile-empty-value">You have no reviewed module requests yet.</p>
+            }
+            else
+            {
+                <p class="tutor-module-history-help">Your 10 most recent reviewed requests.</p>
+                <div class="tutor-module-decision-list">
+                    @foreach (var request in Model.ReviewedModuleRequests)
+                    {
+                        <article class="tutor-module-decision tutor-module-decision--@request.Status.ToString().ToLowerInvariant()">
+                            <div class="tutor-module-decision-heading">
+                                <div>
+                                    <strong>@request.RequestType @request.ProgrammeModule.ModuleCode</strong>
+                                    <span>@request.ProgrammeModule.ModuleName</span>
+                                </div>
+                                <span>@request.Status</span>
                             </div>
-                            <span>@request.Status</span>
-                        </div>
-                        <time>@request.ReviewedAt?.ToLocalTime().ToString("dd MMM yyyy")</time>
-                        @if (!string.IsNullOrWhiteSpace(request.ReviewNote))
-                        {
-                            <div class="tutor-module-decision-note">
-                                <strong>Review note</strong>
-                                <p>@request.ReviewNote</p>
-                            </div>
-                        }
-                    </article>
-                }
-            </div>
-        }
-    </details>
+                            <time>@request.ReviewedAt?.ToLocalTime().ToString("dd MMM yyyy")</time>
+                            @if (!string.IsNullOrWhiteSpace(request.ReviewNote))
+                            {
+                                <div class="tutor-module-decision-note">
+                                    <strong>Review note</strong>
+                                    <p>@request.ReviewNote</p>
+                                </div>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        </details>
+    </section>
 </div>

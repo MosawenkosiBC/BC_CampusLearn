@@ -701,18 +701,75 @@ a.tutor-profile-nav-link:focus-visible {
     list-style: none;
     margin: 0;
     padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
 }
 
 .tutor-approved-modules li {
     border-radius: 0.35rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
+    display: block;
     overflow-wrap: anywhere;
 }
 
 .tutor-modules-requests {
     margin-top: 1.5rem;
+}
+
+.tutor-modules-requests .tutor-module-decision-list {
+    padding-top: 0;
+}
+
+.tutor-modules-requests .tutor-module-decision {
+    background-color: transparent;
+    box-shadow: none;
+    padding: 0.7rem 0.85rem;
+}
+
+.tutor-modules-requests .tutor-profile-empty-value,
+.tutor-modules-requests .tutor-module-decision-note {
+    background-color: transparent;
+}
+
+.tutor-modules-requests .tutor-module-decision-heading > div strong {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.tutor-modules-requests .tutor-module-decision-heading > div span {
+    font-size: 1rem;
+}
+
+.tutor-modules-requests .tutor-module-decision--pending .tutor-module-decision-heading > div strong {
+    font-weight: 400;
+}
+
+.tutor-pending-module-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.tutor-pending-module-list .tutor-module-decision {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.tutor-modules-requests .tutor-module-decisions {
+    border-top: 1px solid #e1e3e6;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+}
+
+.tutor-modules-requests .tutor-module-decisions > summary {
+    box-shadow: none;
+    font-size: 1rem;
+    padding-inline: 0;
+}
+
+.tutor-modules-requests .tutor-module-decisions .tutor-module-decision-list {
+    padding-top: 0.75rem;
 }
 
 .tutor-modules-panel .tutor-profile-empty-value {
@@ -721,7 +778,8 @@ a.tutor-profile-nav-link:focus-visible {
 }
 
 @media (max-width: 767.98px) {
-    .tutor-approved-modules {
+    .tutor-approved-modules,
+    .tutor-pending-module-list {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -1025,6 +1083,57 @@ a.tutor-profile-nav-link:focus-visible {
 .tutor-module-decision--pending .tutor-module-decision-heading > span {
     background-color: #eceff2;
     color: #59636d;
+}
+
+.tutor-module-decision-heading > .tutor-module-request-actions {
+    align-items: center;
+    flex-direction: row;
+    flex-shrink: 0;
+    gap: 0.5rem;
+}
+
+.tutor-module-decision--pending .tutor-module-decision-heading {
+    align-items: center;
+}
+
+.tutor-module-request-status {
+    background-color: #eceff2;
+    border-radius: 999px;
+    color: #59636d;
+    font-weight: 600;
+    padding: 0.25rem 0.55rem;
+}
+
+.tutor-module-request-actions form {
+    margin: 0;
+}
+
+.tutor-module-request-delete {
+    align-items: center;
+    background: #fff;
+    border: 1px solid #dfe2e6;
+    border-radius: 0.35rem;
+    color: #873c31;
+    display: inline-flex;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+    width: 44px;
+}
+
+.tutor-module-request-delete svg {
+    height: 1.15rem;
+    width: 1.15rem;
+}
+
+.tutor-module-request-delete:hover {
+    background-color: #f5e8e5;
+    border-color: #873c31;
+}
+
+.tutor-module-request-delete:focus-visible {
+    outline: 2px solid #873c31;
+    outline-offset: 2px;
 }
 
 .tutor-module-decision > time {
